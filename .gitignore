@@ -4,3 +4,4 @@ __pycache__/
 geotag.db
 uploads/
 .secret_key
+geotag-deploy.zip
