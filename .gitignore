@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 geotag.db
 uploads/
+.secret_key

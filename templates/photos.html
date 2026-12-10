@@ -3,15 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Geotag Tracking System</title>
+  <title>Photo geotags · Geotag Tracking</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+  {% include '_nav.html' %}
+  <div class="layout">
   <aside id="panel">
     <header>
-      <h1>Geotag Tracking</h1>
-      <p class="sub">Pin photos by their GPS tag and track live check-ins.</p>
+      <h1>Photo geotags</h1>
+      <p class="sub">Pin photos by the GPS tag inside them.</p>
     </header>
 
     <section>
@@ -58,8 +60,9 @@
   </aside>
 
   <main id="map"></main>
+  </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script src="{{ url_for('static', filename='photos.js') }}"></script>
 </body>
 </html>

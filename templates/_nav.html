@@ -1,0 +1,8 @@
+<nav class="topnav">
+  <span class="brand">📍 Geotag Tracking</span>
+  <a href="{{ url_for('live') }}" class="{{ 'active' if page == 'live' }}">Live map</a>
+  <a href="{{ url_for('report') }}" class="{{ 'active' if page == 'report' }}">Daily report</a>
+  <a href="{{ url_for('photos') }}" class="{{ 'active' if page == 'photos' }}">Photo geotags</a>
+  <a href="{{ url_for('track') }}" target="_blank">Tracker (phone) ↗</a>
+  <a href="{{ url_for('logout') }}" class="right">Log out</a>
+</nav>

@@ -1,37 +1,69 @@
 # 📍 Geotag Tracking System
 
-A small web app, built with **Python + Flask + SQLite + Leaflet**, that tracks locations in two ways:
+**Live vehicle tracking for field marketing staff**, built with Python + Flask + SQLite + Leaflet.
 
-1. **Photo geotags:** upload photos and the app reads the GPS position hidden inside each one (its EXIF *geotag*) and pins it on a map.
-2. **Live check-ins:** your browser shares its current location (or you click the map), and the app saves it for a device or person.
+A start photo and an end photo alone don't prove that someone actually went on their route. Here, the worker's phone
+**sends its GPS position the whole day**, from **Start day** to **End day**. The manager can then see:
 
-Points for each device are joined in time order to make a **track**, and the app works out the **distance travelled** along it.
+- **where every vehicle is right now** on a live map
+- a **daily report**: start point, end point, the real route, **km travelled**, every stop, every shop visit
+- **proof photos** taken with the phone camera at the start, at each visit and at the end, stamped with the live GPS position
+- **warnings** when tracking was switched off for a while, or when a photo looks like an old one being re-used
 
-![Map with photo pins and tracks](docs/screenshot_map.jpg)
+It also keeps the original feature: **photo geotags**, which reads the GPS position hidden inside any photo and pins it on a map.
+
+| Live map (manager) | Daily report (manager) |
+|---|---|
+| ![Live map](docs/screenshot_live.jpg) | ![Daily report](docs/screenshot_report.jpg) |
+
+| Phone: before starting | Phone: on duty | Report timeline |
+|---|---|---|
+| ![Tracker off](docs/screenshot_tracker_off.jpg) | ![Tracker on](docs/screenshot_tracker_on.jpg) | ![Timeline](docs/screenshot_report_timeline.jpg) |
+
+---
+
+## 🧭 How a working day looks
+
+```
+ Worker's phone (/track)                         Server (Flask + SQLite)                Manager (/live, /report)
+ ─────────────────────────                       ───────────────────────                ────────────────────────
+ 📷 Start day  ── photo + GPS + time ─────────▶  trips row opened, start photo saved
+ 🚗 driving    ── GPS point every 30 s / 25 m ─▶  locations table  ────────────────────▶  live map, moves every 10 s
+ 🏪 Log visit  ── note + photo + GPS ─────────▶  points table (visit)                   pin on map + timeline
+ (no signal)   ── points saved on the phone,  ─▶  sent later with their original times
+                  uploaded when back online
+ 📷 End day    ── photo + GPS ────────────────▶  trip closed, km calculated  ──────────▶  daily report + CSV for Excel
+```
 
 ---
 
 ## ✨ Features
 
-| Feature | What it does |
+**Phone tracker** (`/track`, for field staff)
+| Feature | Details |
 |---|---|
-| Photo upload (many at once) | Reads latitude, longitude, altitude and time from each photo's EXIF data |
-| Skips bad files | Photos with no GPS tag and non-image files are rejected with a reason |
-| Live check-in | Uses the browser's Geolocation API (`navigator.geolocation`) |
-| Auto tracking | Tick **Auto every 30 s** to log a point every 30 seconds |
-| Manual points | Click anywhere on the map to add a point |
-| Multiple devices | Each point belongs to a device or person, and each device gets its own colour |
-| Tracks + distance | Dashed path per device, total km computed with the haversine formula |
-| Filter | Show one device or all of them |
-| Photo popups | Click a pin or list item to see the photo, coordinates, altitude and time |
-| Export | Download all points as **GeoJSON**, which opens in Google Earth, QGIS or geojson.io |
-| Delete | Remove a point (its photo file is deleted too) |
+| Start day / End day | Each needs a **camera photo** (the camera opens directly). The phone's live GPS and the server time are stamped on it. |
+| Live GPS | Sends a point every **30 s**, or sooner after moving **25 m** (`watchPosition`, high accuracy) |
+| Log a visit | Shop or client name + photo + position, shown on the report |
+| Works offline | Points are queued in the phone's storage and uploaded later with their **original times** |
+| Keeps the screen on | Uses the Screen Wake Lock API so the phone doesn't sleep |
+| Battery level | Sent with each point, shown to the manager |
+| Survives reload | If the page is closed and opened again, the open trip resumes automatically |
 
-![Clicking a photo opens its popup](docs/screenshot_photo_popup.jpg)
+**Manager**
+| Page | What it shows |
+|---|---|
+| Live map `/live` | Each vehicle as **Moving / Stopped / Offline**, last update, speed, today's km, battery, today's route. Refreshes every 10 s. |
+| Daily report `/report` | Pick a vehicle and a date: km, start → end time, moving / stopped time, average and top speed, start and end photos, a timeline, and a map with start (S), end (E), stops, visits and gaps |
+| Warnings | Tracking gaps · photo GPS far from the phone's GPS · bad GPS readings ignored · trip not ended |
+| Downloads | **CSV** (opens in Excel: summary, stops with Google Maps links, gaps, visits) and **GPX** route (Google Earth, Strava, QGIS) |
+| Photo geotags `/photos` | Upload any photos: the GPS position inside each one is read and pinned |
+
+**Two logins:** the **admin password** (manager) opens everything. The **tracker password** (field staff) opens only the phone tracker.
 
 ---
 
-## 🚀 How to run it
+## 🚀 Run it on your computer
 
 You need **Python 3.10+**.
 
@@ -41,13 +73,53 @@ cd geotag-tracking-system
 python -m venv .venv
 .venv\Scripts\activate          # on Mac/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-python make_samples.py          # optional: makes 4 test photos in sample_photos/
+python simulate_day.py          # optional: demo data (one finished day + one vehicle live now)
 python app.py
 ```
 
-Then open **http://localhost:5000** in your browser.
+Open **http://localhost:5000** and log in. The default passwords are `admin123` (manager) and `track123` (field staff).
+**Change them before real use** (see below).
 
-> **Tip:** the browser only shares your location on `localhost` or an `https://` site. To check in from your phone, the app must be served over HTTPS.
+`python simulate_day.py --clear` removes the demo data again.
+
+### Settings (environment variables)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ADMIN_PASSWORD` | `admin123` | manager login |
+| `TRACKER_KEY` | `track123` | field staff login, and the key for the Traccar app |
+| `APP_TZ` | `Asia/Kolkata` | time zone used for "today" and report times |
+| `SECRET_KEY` | random, saved in `.secret_key` | signs the login cookie |
+| `HOST` / `PORT` | `127.0.0.1` / `5000` | where the server listens |
+
+```powershell
+$env:ADMIN_PASSWORD = "a-strong-password"; $env:TRACKER_KEY = "another-one"; python app.py
+```
+
+### 📱 Using it from a real phone
+
+Phone browsers **only share GPS with `https://` sites** (or `localhost`). So for field staff, the app must be
+hosted on an HTTPS address, for example on **PythonAnywhere** or **Render** (both have free plans and give you
+`https://yourname...`). Then:
+
+1. The worker opens `https://<your-site>/track` on their phone, logs in with the **tracker password**, and
+   uses **Add to Home screen** so it opens like an app.
+2. They type their vehicle number and name once (it's remembered), then tap **Start day**, take the photo, and **allow location**.
+3. They keep the page open. At the end of the day they tap **End day** and take the end photo.
+
+### 🔋 Tracking with the screen off: Traccar Client (optional)
+
+A web page **can't** track with the screen locked: Android and iPhone pause it to save battery. For all-day
+tracking in a pocket, install the free **Traccar Client** app (Android / iOS) and set:
+
+| Setting | Value |
+|---|---|
+| Server URL | `https://<your-site>/osmand?key=<TRACKER_KEY>` |
+| Device identifier | the vehicle name, e.g. `MH12 AB 1234 - Rahul` |
+| Frequency | `30` seconds · Location accuracy: **high** |
+
+The app's points arrive at `/osmand` and show on the same live map and reports. The worker can still use
+`/track` for the start, visit and end photos.
 
 ---
 
@@ -55,141 +127,198 @@ Then open **http://localhost:5000** in your browser.
 
 ```
 geotag-tracking-system/
-├── app.py              # Flask server: pages, API, SQLite database
+├── app.py              # Flask server: login, pages, tracker API, live + report API, photo API, SQLite
+├── tracking.py         # Trip maths: clean GPS, distance, stops, gaps, speeds  (no Flask - easy to test)
 ├── geotag.py           # Reads the GPS geotag from a photo's EXIF data
-├── make_samples.py     # Creates test photos with GPS tags (a walk around Pune)
-├── requirements.txt    # flask, pillow
+├── simulate_day.py     # Demo data: a full working day + a vehicle that is live now
+├── make_samples.py     # Creates test photos with GPS tags (for the photo page)
+├── requirements.txt    # flask, pillow, tzdata
 ├── templates/
-│   └── index.html      # The page: side panel + map
+│   ├── _nav.html       # top menu shared by manager pages
+│   ├── login.html
+│   ├── track.html      # phone tracker
+│   ├── live.html       # live map
+│   ├── report.html     # daily report
+│   └── photos.html     # photo geotags
 ├── static/
-│   ├── app.js          # Map, markers, tracks, upload and check-in logic
-│   └── style.css       # Layout and styling (works on phones too)
+│   ├── track.js        # GPS watch, offline queue, camera, wake lock
+│   ├── common.js       # map + helpers shared by live and report
+│   ├── live.js         # live map refresh every 10 s
+│   ├── report.js       # report: numbers, warnings, map, timeline
+│   ├── photos.js       # photo geotag page
+│   └── style.css
 ├── docs/               # README images + make_diagrams.py that draws them
-├── uploads/            # Uploaded photos (created at runtime, not in git)
+├── uploads/            # photos (created at runtime, not in git)
 └── geotag.db           # SQLite database (created at runtime, not in git)
 ```
 
 ---
 
-## 🔬 Micro-details: how it works inside
+## 🔬 Micro-details: how live tracking works inside
 
-### 1. What is a geotag?
+### 1. Getting GPS in the browser
 
-When a phone takes a photo with location turned on, it writes extra information into the JPEG file called **EXIF** (*Exchangeable Image File Format*). EXIF is a list of numbered **tags**. Tag **`0x8825`** points to a separate **GPS block**, which has its own numbered tags:
+```js
+navigator.geolocation.watchPosition(onFix, onError, { enableHighAccuracy: true, maximumAge: 0 })
+```
+
+`watchPosition` calls `onFix` every time the phone gets a new position. Each fix has `latitude`, `longitude`,
+`accuracy` (radius in metres, so 8 means "within 8 m"), `speed` (m/s), `heading`, `altitude` and a `timestamp`.
+
+Sending every fix would waste battery and data, so the tracker only sends when one of these is true:
+
+```
+time since last sent ≥ 30 s     OR     distance from last sent ≥ 25 m
+```
+
+Standing still: 2 points a minute. Driving at 40 km/h (11 m/s): about one point every 2–3 s.
+
+### 2. Offline queue
+
+Each point first goes into a **queue saved in `localStorage`** (the phone's storage for this site). Every 15 s,
+and as soon as the phone is back online, up to 200 queued points are posted to `/api/location` and removed from
+the queue only after the server says OK. Each point carries its own `ts` (phone time), so a point recorded at
+10:15 but uploaded at 10:40 is stored as **10:15**. The server refuses times more than 5 minutes in the future or 7 days old.
+
+### 3. Cleaning bad GPS readings
+
+GPS is noisy, especially indoors and between tall buildings. Before any maths, `tracking.clean()` drops:
+
+| Rule | Why |
+|---|---|
+| `accuracy > 100 m` | a fix with a huge error circle (indoors, network-only location) |
+| speed from the previous kept point `> 180 km/h` | an impossible jump, a glitch (the demo has one jumping 6 km) |
+| same time as the previous point | a duplicate |
+
+### 4. Distance without counting GPS jitter
+
+A parked phone's GPS still "moves" a few metres every reading. In the chart below, look at the
+**1–5 km/h of fake speed during every stop**. Adding those tiny moves would add kilometres that never happened.
+
+![Day timeline](docs/day_timeline.png)
+
+So distance uses an **anchor point**: a move is counted only once the vehicle is **≥ 15 m** from the last counted
+point, and that new point becomes the anchor. Inside a detected stop, nothing is counted.
+
+Each counted leg uses the **haversine formula** (distance on a round Earth, R = 6 371 km):
+
+```
+a = sin²(Δlat/2) + cos(lat1) · cos(lat2) · sin²(Δlon/2)
+d = 2 · R · asin(√a)
+```
+
+![Track and distance](docs/track_distance.png)
+
+### 5. Finding stops
+
+Start at a point and keep adding the next points while they are **within 60 m** of it. If that run of points
+lasts **5 minutes or more**, it's a stop, with its average position, start time, end time and duration.
+Otherwise move on one point and try again. Red-light waits (under 5 min) aren't counted as stops.
+
+### 6. Tracking gaps (honesty check)
+
+If two consecutive points are **10+ minutes apart**, the phone sent nothing: it was switched off, out of
+battery, or the page was closed. The report lists every gap with **how far the vehicle moved during it**, and the map
+draws it as a **red dashed straight line**, because the real path is unknown. Gap time is counted as neither
+moving nor stopped.
+
+```
+total time  =  moving time  +  stopped time  +  gap time
+avg speed   =  distance ÷ moving time
+```
+
+### 7. Proof photos
+
+The camera input uses `<input type="file" accept="image/*" capture="environment">`, which opens the **back
+camera directly** on phones. The photo is uploaded together with the phone's **live GPS position at that moment**,
+and the server stamps its own time, so the worker can't change the time.
+
+If the photo **also** has its own EXIF GPS tag (see below), the server measures the distance between the
+two positions. More than **500 m** apart means the photo was probably taken somewhere else earlier, so the report
+shows a warning. In the demo, the Karve Nagar visit photo is 8.2 km off.
+
+### 8. Live status
+
+| Status | Rule |
+|---|---|
+| 🟢 Moving | last update within 3 min, and speed > 5 km/h (1.5 m/s) |
+| 🟠 Stopped | last update within 3 min, slower than that |
+| ⚪ Offline | no update for more than 3 min |
+| On duty | a trip is open (Start day tapped, End day not yet) |
+
+### 9. Database
+
+| Table | One row per | Key columns |
+|---|---|---|
+| `trips` | Start day … End day | `device`, `started_at`, `ended_at` (NULL = still running), start/end lat-lon, `distance_km`, `start_photo`, `end_photo` |
+| `locations` | GPS point | `device`, `trip_id`, `lat`, `lon`, `accuracy`, `speed`, `heading`, `battery`, `recorded_at` (phone), `received_at` (server) |
+| `points` | photo / visit / check-in | `source` (`start`, `end`, `visit`, `photo`, `checkin`), `label`, `lat`, `lon`, `filename`, `exif_gap_m` |
+
+An index on `locations(device, recorded_at)` keeps "today's points for this vehicle" fast, even with millions of rows.
+
+### 10. API
+
+| Who | Method | URL | Body / params |
+|---|---|---|---|
+| phone | POST | `/api/trip/start` | form: `device, lat, lon, accuracy, photo` |
+| phone | POST | `/api/location` | JSON: `{device, points: [{lat, lon, accuracy, speed, heading, altitude, battery, ts}]}` (max 1000) |
+| phone | POST | `/api/visit` | form: `device, lat, lon, note, photo` |
+| phone | POST | `/api/trip/end` | form: `device, lat, lon, photo` |
+| phone | GET | `/api/trip/status?device=` | open trip and today's km |
+| Traccar | GET/POST | `/osmand?key=&id=&lat=&lon=&timestamp=&speed=&batt=` | OsmAnd protocol (speed in knots) |
+| manager | GET | `/api/live` | every vehicle's latest position and status |
+| manager | GET | `/api/report?device=&date=YYYY-MM-DD` | full day summary |
+| manager | GET | `/api/report.csv` · `/api/report.gpx` | downloads |
+
+### 11. Security details
+
+- Passwords are compared with `secrets.compare_digest` (constant time). The login cookie is signed with `SECRET_KEY` and lasts 30 days.
+- Field staff can only reach the tracker endpoints. Every manager page and API returns 401 or redirects to login.
+- Uploaded file names are cleaned with `secure_filename()` and given random names. Every text shown in the pages is HTML-escaped.
+- ⚠️ **Privacy:** tracking people's location is sensitive. Tell staff clearly when and why they are tracked
+  (only between Start day and End day), and follow your local law and company policy.
+
+---
+
+## 🖼️ Photo geotags: how a photo stores its location
+
+When a phone takes a photo with location on, it writes **EXIF** data into the JPEG. Tag **`0x8825`** points to the GPS block:
 
 ![EXIF GPS block](docs/exif_gps_breakdown.png)
 
 | GPS tag | Name | Meaning |
 |---|---|---|
-| 1 | `GPSLatitudeRef` | `N` (north) or `S` (south) |
-| 2 | `GPSLatitude` | three numbers: degrees, minutes, seconds |
-| 3 | `GPSLongitudeRef` | `E` (east) or `W` (west) |
+| 1 | `GPSLatitudeRef` | `N` or `S` |
+| 2 | `GPSLatitude` | degrees, minutes, seconds |
+| 3 | `GPSLongitudeRef` | `E` or `W` |
 | 4 | `GPSLongitude` | degrees, minutes, seconds |
-| 5 | `GPSAltitudeRef` | `0` = above sea level, `1` = below |
-| 6 | `GPSAltitude` | height in metres |
+| 5 | `GPSAltitudeRef` | `0` above sea level, `1` below |
+| 6 | `GPSAltitude` | metres |
 
-The time comes from EXIF tag `0x9003` (`DateTimeOriginal`, the moment the photo was taken), stored as text like `2026:12:10 09:00:00`.
-
-### 2. Degrees-minutes-seconds → decimal degrees
-
-GPS values are stored as **degrees, minutes, seconds (DMS)**, but maps need one decimal number:
-
-```
-decimal = degrees + minutes / 60 + seconds / 3600
-```
+Degrees-minutes-seconds become one decimal number: `decimal = degrees + minutes/60 + seconds/3600`. `S` or `W` makes it negative.
 
 ![DMS to decimal](docs/dms_to_decimal.png)
 
-Example from the sample photo of Shaniwar Wada:
-
-- Latitude `(18, 31, 10.4664)` → 18 + 0.516667 + 0.002907 = **18.519574**
-- Longitude `(73, 51, 19.0332)` → **73.855287**
-- `S` or `W` makes the number **negative**. For example, Rio de Janeiro is −22.9, −43.2.
-
-Useful scale: **1 second of latitude ≈ 31 m**, and the 7th decimal place ≈ 1 cm. That's why the app rounds to 7 decimals.
-
-This is done by `_to_degrees()` and `read_geotag()` in [geotag.py](geotag.py).
-
-### 3. Distance between two points: the haversine formula
-
-The Earth is round, so we can't use plain Pythagoras on latitude and longitude. The **haversine formula** gives the distance along the Earth's surface:
-
-```
-a = sin²(Δlat/2) + cos(lat1) · cos(lat2) · sin²(Δlon/2)
-d = 2 · R · asin(√a)          R = 6371 km (Earth's mean radius)
-```
-
-All angles must be in **radians** first. A device's **track** is its points sorted by time, and its total distance is the sum of every leg:
-
-![Track and distance](docs/track_distance.png)
-
-For the sample walk: 362 m + 299 m + 642 m = **1.303 km**, the same as the app shows. See `haversine_km()` and `/api/stats` in [app.py](app.py).
-
-### 4. Live location in the browser
-
-`navigator.geolocation.getCurrentPosition()` asks the user for permission, then returns `latitude`, `longitude` and `accuracy` (radius in metres). On a phone this comes from GPS; on a laptop it's usually estimated from Wi-Fi, so it can be off by tens of metres. `enableHighAccuracy: true` asks for the best available fix.
-
-### 5. The database
-
-One SQLite table, `points`:
-
-| Column | Type | Meaning |
-|---|---|---|
-| `id` | INTEGER | auto number |
-| `source` | TEXT | `photo` or `checkin` |
-| `device` | TEXT | who or what is tracked (default `default`) |
-| `label` | TEXT | photo file name or check-in note |
-| `lat`, `lon` | REAL | decimal degrees |
-| `altitude` | REAL | metres (photos only) |
-| `accuracy` | REAL | metres (check-ins only) |
-| `filename` | TEXT | stored photo in `uploads/` |
-| `recorded_at` | TEXT | ISO time: photo time, or check-in time |
-
-### 6. The API
-
-| Method | URL | Body | Returns |
-|---|---|---|---|
-| GET | `/api/points?device=x` | – | all points, oldest first |
-| POST | `/api/upload` | form-data: `photos` (files), `device` | `{saved: [...], skipped: [...]}` |
-| POST | `/api/checkin` | JSON `{lat, lon, device, label, accuracy}` | `{id}` (201) |
-| DELETE | `/api/points/<id>` | – | 204 |
-| GET | `/api/stats` | – | points and km per device |
-| GET | `/api/export.geojson` | – | GeoJSON FeatureCollection |
-
-Try it from a terminal:
-
-```powershell
-curl.exe -H "Content-Type: application/json" -d '{\"lat\":18.5308,\"lon\":73.8475,\"device\":\"bike-01\"}' http://localhost:5000/api/checkin
-```
-
-> GeoJSON writes coordinates as **[longitude, latitude]**, the opposite order to most maps. Mixing them up is the most common geotag bug.
-
-### 7. Safety details in the code
-
-- `secure_filename()` cleans uploaded names, and a random prefix stops files overwriting each other.
-- A photo without GPS is deleted straight away rather than kept.
-- Latitude must be −90…90 and longitude −180…180, or the API returns `400`.
-- Upload size is limited to 50 MB per request.
-- In the page, every label is HTML-escaped before display, so a note like `<script>` can't run.
+1 second of latitude ≈ 31 m, and the 7th decimal place ≈ 1 cm. The code is in [geotag.py](geotag.py).
+Note: WhatsApp and most social apps **remove** EXIF, so forwarded photos have no geotag.
 
 ---
 
 ## 🧪 Testing it
 
-1. `python make_samples.py` → 4 photos appear in `sample_photos/`.
-2. Upload all 4 with device `walk-pune` → 4 blue pins and a dashed path, **1.30 km**.
-3. Upload a screenshot (no GPS) → it's skipped with *"no GPS geotag in this photo"*.
-4. Click **Check in here** → allow location → a new pin at your position.
-
-> ⚠️ **Privacy note:** your own photos' geotags can reveal where you live. Social media sites usually strip EXIF, but files sent as documents keep it.
+1. `python simulate_day.py`, then `python app.py`, and log in as admin.
+2. **Live map**: Priya is moving in Kharadi; Rahul is offline after finishing his day.
+3. **Daily report** → Rahul: 17.9 km, 3 stops (40/30/45 min), 2 visits, 1 tracking gap of 12 min, 2 bad readings
+   ignored, and a warning that one visit photo is 8.2 km from the phone.
+4. **Tracker**: open `/track` in a second browser, log in with the tracker password and tap Start day. On a laptop, GPS comes from Wi-Fi and is less accurate.
 
 ## 🛠️ Built with
 
-Python · Flask · Pillow (EXIF reading) · SQLite · Leaflet.js · OpenStreetMap tiles · Matplotlib (README diagrams)
+Python · Flask · SQLite · Pillow (EXIF) · Leaflet.js + OpenStreetMap · Browser Geolocation, Wake Lock and camera APIs · Matplotlib (README diagrams)
 
 ## 💡 Ideas for later
 
-- Reverse geocoding: turn coordinates into an address
-- Geofences: alert when a device leaves an area
-- Heatmap of where photos were taken
-- Login so each user only sees their own devices
+- Addresses instead of coordinates (reverse geocoding)
+- Geofences: alert when a vehicle leaves its area, or arrives at a client
+- Monthly km report per worker for fuel allowance
+- A separate login for each worker

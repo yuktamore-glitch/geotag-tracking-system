@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daily report · Geotag Tracking</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% include '_nav.html' %}
+  <div class="layout">
+    <aside id="panel" class="wide">
+      <header>
+        <h1>Daily report</h1>
+        <p class="sub">Start point to end point, with everything in between.</p>
+      </header>
+      <section class="row">
+        <select id="device" aria-label="Vehicle"></select>
+        <input id="date" type="date" aria-label="Date">
+      </section>
+
+      <div id="flags"></div>
+      <div id="summary" class="tiles"></div>
+      <div id="proof" class="proof"></div>
+
+      <section>
+        <h2>Timeline</h2>
+        <ol id="timeline" class="timeline"></ol>
+      </section>
+
+      <section class="row">
+        <a id="csv" class="btn" href="#">Download CSV (Excel)</a>
+        <a id="gpx" class="btn ghost" href="#">Route GPX</a>
+      </section>
+    </aside>
+    <main id="map"></main>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="{{ url_for('static', filename='common.js') }}"></script>
+  <script src="{{ url_for('static', filename='report.js') }}"></script>
+</body>
+</html>

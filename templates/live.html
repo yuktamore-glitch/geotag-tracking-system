@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live map · Geotag Tracking</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% include '_nav.html' %}
+  <div class="layout">
+    <aside id="panel">
+      <header>
+        <h1>Live vehicles</h1>
+        <p class="sub">Updates every 10 seconds · <span id="updated">loading...</span></p>
+      </header>
+      <label class="toggle"><input id="follow" type="checkbox" checked> Keep all vehicles in view</label>
+      <div id="vehicles"></div>
+      <p class="hint">Click a vehicle to follow it. Its route for today is drawn on the map.</p>
+    </aside>
+    <main id="map"></main>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="{{ url_for('static', filename='common.js') }}"></script>
+  <script src="{{ url_for('static', filename='live.js') }}"></script>
+</body>
+</html>

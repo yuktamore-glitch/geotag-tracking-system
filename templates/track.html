@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f6feb">
+  <title>Tracker · Geotag Tracking</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="tracker">
+  <header class="tr-head">
+    <b>📍 Field tracker</b>
+    <a href="{{ url_for('logout') }}">Log out</a>
+  </header>
+
+  <section class="card">
+    <label for="device">Vehicle / your name</label>
+    <input id="device" placeholder="e.g. MH12 AB 1234 - Rahul" autocomplete="off">
+  </section>
+
+  <section class="card state" id="state-card">
+    <div id="state" class="state-off">Not on duty</div>
+    <div class="grid">
+      <div><span id="km">0.00</span><small>km today</small></div>
+      <div><span id="elapsed">0:00</span><small>on duty</small></div>
+      <div><span id="speed">–</span><small>km/h</small></div>
+      <div><span id="acc">–</span><small>GPS ± m</small></div>
+    </div>
+    <p id="msg" class="hint"></p>
+  </section>
+
+  <!-- hidden camera input: capture="environment" opens the camera directly on phones -->
+  <input id="camera" type="file" accept="image/*" capture="environment" hidden>
+
+  <button id="start-btn" class="big go">📷 Start day<small>take a photo at the start point</small></button>
+  <button id="visit-btn" class="big visit" hidden>🏪 Log a visit<small>shop / client, with photo</small></button>
+  <button id="end-btn" class="big stop" hidden>📷 End day<small>take a photo at the end point</small></button>
+
+  <section class="card">
+    <p class="hint"><b>Keep this page open and the screen on</b> while on duty. Phone browsers pause
+      location when the screen locks. For screen-off tracking, use the free <b>Traccar Client</b> app
+      (setup steps are in the README).</p>
+    <p class="hint">Waiting to upload: <b id="queue">0</b> points (sent automatically when back online)</p>
+  </section>
+
+  <script src="{{ url_for('static', filename='track.js') }}"></script>
+</body>
+</html>

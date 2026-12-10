@@ -117,7 +117,54 @@ def haversine_diagram():
     plt.close(fig)
 
 
+def day_timeline():
+    """Image 4: speed through the demo day, with stops and the tracking gap marked.
+    Needs the demo data: run  python simulate_day.py  first."""
+    import sqlite3
+    from datetime import datetime
+
+    sys.path.insert(0, os.path.dirname(HERE))
+    from tracking import clean, summarize
+
+    con = sqlite3.connect(os.path.join(os.path.dirname(HERE), "geotag.db"))
+    rows = con.execute("SELECT lat, lon, accuracy, recorded_at FROM locations WHERE device = ? ORDER BY recorded_at",
+                       ("MH12 AB 1234 - Rahul",)).fetchall()
+    if not rows:
+        print("no demo data - skipping day_timeline")
+        return
+    pts = [{"lat": a, "lon": b, "accuracy": c, "t": datetime.fromisoformat(t)} for a, b, c, t in rows]
+    s = summarize(pts)
+    kept, _ = clean(pts)
+    times, speeds = [], []
+    from tracking import haversine_m
+    for a, b in zip(kept, kept[1:]):
+        dt = (b["t"] - a["t"]).total_seconds()
+        if dt < 600:
+            times.append(b["t"])
+            speeds.append(haversine_m(a["lat"], a["lon"], b["lat"], b["lon"]) / dt * 3.6)
+
+    fig, ax = plt.subplots(figsize=(11, 3.8))
+    ax.plot(times, speeds, color="#1f6feb", lw=1, label="speed between fixes")
+    for i, st in enumerate(s["stops"]):
+        ax.axvspan(st["start"], st["end"], color="#f08c00", alpha=0.25, label="stop (60 m circle, 5+ min)" if i == 0 else None)
+        ax.text(st["start"] + (st["end"] - st["start"]) / 2, max(speeds) * 0.92, f"Stop {i + 1}\n{st['duration_s'] // 60} min",
+                ha="center", va="top", fontsize=9)
+    for i, g in enumerate(s["gaps"]):
+        ax.axvspan(g["start"], g["end"], color="#c92a2a", alpha=0.2, hatch="//", label="tracking gap (no data 10+ min)" if i == 0 else None)
+    ax.set_ylabel("km/h")
+    ax.set_title(f"Rahul's demo day: {s['distance_km']:.1f} km · moving {s['moving_s'] // 60} min · "
+                 f"stopped {s['stopped_s'] // 60} min · gap {s['gap_s'] // 60} min", loc="left", fontsize=11)
+    import matplotlib.dates as mdates
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
+    ax.legend(loc="upper right", fontsize=8, bbox_to_anchor=(1, 0.72))
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(os.path.join(HERE, "day_timeline.png"), dpi=130)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
+    day_timeline()
     exif_breakdown()
     dms_diagram()
     haversine_diagram()

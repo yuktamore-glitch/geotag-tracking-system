@@ -1,28 +1,83 @@
 """Geotag Tracking System - a Flask web app.
 
-* Upload photos -> the GPS location hidden in each photo (EXIF geotag) is read and pinned on a map.
-* Live check-in -> your browser's current location is saved for a device / person.
-* Every device gets a track: its points joined in time order, with total distance.
+* Live vehicle tracking: the field person's phone opens /track, taps "Start day", and the phone
+  sends its GPS position every few seconds until "End day". The manager watches /live and
+  reads the daily report at /report (start, end, km, stops, visits, route).
+* Photo geotags: upload photos and the GPS position hidden in each photo is pinned on a map (/photos).
 """
 
-import math
+import csv
+import io
 import os
+import secrets
 import sqlite3
 import uuid
-from datetime import datetime
+from datetime import date, datetime, timedelta
+from functools import wraps
+from zoneinfo import ZoneInfo
 
-from flask import Flask, abort, jsonify, render_template, request, send_from_directory
+from flask import (Flask, Response, abort, jsonify, redirect, render_template, request,
+                   send_from_directory, session, url_for)
 from werkzeug.utils import secure_filename
 
 from geotag import read_geotag
+from tracking import haversine_m, summarize
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
-DB_PATH = os.path.join(BASE_DIR, "geotag.db")
+DB_PATH = os.environ.get("DB_PATH", os.path.join(BASE_DIR, "geotag.db"))
 ALLOWED_EXT = {".jpg", ".jpeg", ".tif", ".tiff", ".png", ".webp", ".heic"}
 
+# ---- settings (change these with environment variables when you host it) ----
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")   # manager: sees everything
+TRACKER_KEY = os.environ.get("TRACKER_KEY", "track123")         # field staff: tracker page only
+TZ = ZoneInfo(os.environ.get("APP_TZ", "Asia/Kolkata"))
+ONLINE_WINDOW = timedelta(minutes=3)   # no update for longer than this -> "offline"
+
+
+def _secret_key():
+    if os.environ.get("SECRET_KEY"):
+        return os.environ["SECRET_KEY"]
+    path = os.path.join(BASE_DIR, ".secret_key")
+    if not os.path.exists(path):
+        with open(path, "w") as f:
+            f.write(secrets.token_hex(32))
+    with open(path) as f:
+        return f.read().strip()
+
+
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024  # 50 MB per request
+app.config.update(
+    MAX_CONTENT_LENGTH=50 * 1024 * 1024,
+    SECRET_KEY=_secret_key(),
+    PERMANENT_SESSION_LIFETIME=timedelta(days=30),
+    SESSION_COOKIE_SAMESITE="Lax",
+)
+
+
+# ---------------------------------------------------------------- time helpers
+def now_local():
+    return datetime.now(TZ).replace(tzinfo=None, microsecond=0)
+
+
+def iso(dt):
+    return dt.isoformat() if dt else None
+
+
+def parse_iso(text):
+    return datetime.fromisoformat(text) if text else None
+
+
+def time_from_client(ts_ms):
+    """Phone time (milliseconds since 1970) -> local datetime. Falls back to now if missing or odd."""
+    now = now_local()
+    try:
+        t = datetime.fromtimestamp(float(ts_ms) / 1000, TZ).replace(tzinfo=None, microsecond=0)
+    except (TypeError, ValueError, OverflowError, OSError):
+        return now
+    if t > now + timedelta(minutes=5) or t < now - timedelta(days=7):
+        return now
+    return t
 
 
 # ---------------------------------------------------------------- database
@@ -35,43 +90,198 @@ def db():
 def init_db():
     os.makedirs(UPLOAD_DIR, exist_ok=True)
     with db() as conn:
-        conn.execute(
-            """CREATE TABLE IF NOT EXISTS points (
-                id         INTEGER PRIMARY KEY AUTOINCREMENT,
-                source     TEXT NOT NULL,          -- 'photo' or 'checkin'
-                device     TEXT NOT NULL,          -- who / what is being tracked
-                label      TEXT,
-                lat        REAL NOT NULL,
-                lon        REAL NOT NULL,
-                altitude   REAL,
-                accuracy   REAL,
-                filename   TEXT,
-                recorded_at TEXT NOT NULL          -- when the point happened
-            )"""
+        conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS points (          -- photo pins, check-ins and visits
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                source TEXT NOT NULL,                     -- 'photo', 'checkin', 'visit', 'start' or 'end'
+                device TEXT NOT NULL,
+                label TEXT,
+                lat REAL NOT NULL, lon REAL NOT NULL,
+                altitude REAL, accuracy REAL,
+                filename TEXT,
+                recorded_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS trips (           -- one row per Start day ... End day
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                device TEXT NOT NULL,
+                started_at TEXT NOT NULL,
+                ended_at TEXT,                            -- NULL while the trip is running
+                start_lat REAL, start_lon REAL,
+                end_lat REAL, end_lon REAL,
+                distance_km REAL,
+                start_photo TEXT, end_photo TEXT          -- proof photos taken at Start / End day
+            );
+            CREATE TABLE IF NOT EXISTS locations (       -- the live GPS stream
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                device TEXT NOT NULL,
+                trip_id INTEGER,
+                lat REAL NOT NULL, lon REAL NOT NULL,
+                accuracy REAL, speed REAL, heading REAL, altitude REAL, battery REAL,
+                recorded_at TEXT NOT NULL,                -- when the phone took the fix
+                received_at TEXT NOT NULL                 -- when the server got it
+            );
+            CREATE INDEX IF NOT EXISTS idx_loc_device_time ON locations(device, recorded_at);
+            CREATE INDEX IF NOT EXISTS idx_trip_device ON trips(device, ended_at);
+            """
         )
-
-
-def now_iso():
-    return datetime.now().replace(microsecond=0).isoformat()
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(points)")}
+        if "exif_gap_m" not in cols:  # added later: metres between live GPS and the photo's own geotag
+            conn.execute("ALTER TABLE points ADD COLUMN exif_gap_m REAL")
 
 
 def clean_device(name):
-    name = (name or "").strip()[:40]
+    name = " ".join((name or "").split())[:40]
     return name or "default"
 
 
-def haversine_km(a, b):
-    """Distance in km between two points on Earth."""
-    r = 6371.0
-    lat1, lon1, lat2, lon2 = map(math.radians, (a["lat"], a["lon"], b["lat"], b["lon"]))
-    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
-    return 2 * r * math.asin(math.sqrt(h))
+def num(value):
+    try:
+        v = float(value)
+        return v if v == v else None   # drop NaN
+    except (TypeError, ValueError):
+        return None
+
+
+def valid_latlon(lat, lon):
+    return lat is not None and lon is not None and -90 <= lat <= 90 and -180 <= lon <= 180
+
+
+def request_data():
+    """The phone sends JSON, or form-data when a photo is attached."""
+    return request.get_json(silent=True) or request.form.to_dict()
+
+
+def save_proof_photo(conn, device, kind, label, data):
+    """Save a camera photo taken at Start day / End day / a visit, stamped with the phone's LIVE GPS
+    position and the server time. If the photo also has its own EXIF geotag, the distance between the two
+    is stored too, so the manager can spot an old photo being re-used."""
+    f = request.files.get("photo")
+    lat, lon = num(data.get("lat")), num(data.get("lon"))
+    stored, exif_gap_m = None, None
+    if f and f.filename:
+        ext = os.path.splitext(secure_filename(f.filename))[1].lower() or ".jpg"
+        if ext not in ALLOWED_EXT:
+            ext = ".jpg"
+        stored = f"{kind}_{uuid.uuid4().hex[:10]}{ext}"
+        path = os.path.join(UPLOAD_DIR, stored)
+        f.save(path)
+        try:
+            tag = read_geotag(path)
+        except Exception:
+            tag = None
+        if tag and valid_latlon(lat, lon):
+            exif_gap_m = round(haversine_m(lat, lon, tag["lat"], tag["lon"]))
+        elif tag and not valid_latlon(lat, lon):
+            lat, lon = tag["lat"], tag["lon"]
+    if not valid_latlon(lat, lon):
+        return None, None
+    note = (data.get("note") or "").strip()[:120]
+    conn.execute(
+        "INSERT INTO points (source, device, label, lat, lon, accuracy, exif_gap_m, filename, recorded_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (kind, device, f"{label}: {note}" if note else label, lat, lon, num(data.get("accuracy")),
+         exif_gap_m, stored, iso(now_local())))
+    return stored, (lat, lon)
+
+
+def open_trip(conn, device):
+    return conn.execute("SELECT * FROM trips WHERE device = ? AND ended_at IS NULL ORDER BY id DESC LIMIT 1",
+                        (device,)).fetchone()
+
+
+def locations_for(conn, device, start, end, trip_id=None):
+    sql = "SELECT * FROM locations WHERE device = ? AND recorded_at >= ? AND recorded_at < ?"
+    args = [device, iso(start), iso(end)]
+    if trip_id is not None:
+        sql += " AND trip_id = ?"
+        args.append(trip_id)
+    rows = conn.execute(sql + " ORDER BY recorded_at, id", args).fetchall()
+    return [{**dict(r), "t": parse_iso(r["recorded_at"])} for r in rows]
+
+
+def day_bounds(day):
+    start = datetime.combine(day, datetime.min.time())
+    return start, start + timedelta(days=1)
+
+
+def summary_json(s):
+    """Turn datetimes inside a summary into text so it can be sent as JSON."""
+    out = dict(s)
+    for key in ("start", "end"):
+        if out[key]:
+            out[key] = {**out[key], "t": iso(out[key]["t"])}
+    out["stops"] = [{**st, "start": iso(st["start"]), "end": iso(st["end"])} for st in s["stops"]]
+    out["gaps"] = [{**g, "start": iso(g["start"]), "end": iso(g["end"])} for g in s["gaps"]]
+    return out
+
+
+# ---------------------------------------------------------------- login
+TRACKER_ENDPOINTS = {"track", "trip_start", "trip_end", "trip_status", "post_location", "post_visit"}
+PUBLIC_ENDPOINTS = {"login", "static", "osmand"}
+
+
+@app.before_request
+def require_login():
+    if request.endpoint in PUBLIC_ENDPOINTS or request.endpoint is None:
+        return None
+    role = session.get("role")
+    if role == "admin" or (role == "tracker" and request.endpoint in TRACKER_ENDPOINTS):
+        return None
+    if request.path.startswith("/api/"):
+        return jsonify({"error": "login required"}), 401
+    return redirect(url_for("login", next=request.path))
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    error = None
+    if request.method == "POST":
+        pw = request.form.get("password", "")
+        role = ("admin" if secrets.compare_digest(pw, ADMIN_PASSWORD)
+                else "tracker" if secrets.compare_digest(pw, TRACKER_KEY) else None)
+        if role:
+            session.clear()
+            session.permanent = True
+            session["role"] = role
+            nxt = request.args.get("next", "")
+            if role == "admin" and nxt.startswith("/") and not nxt.startswith("//"):
+                return redirect(nxt)
+            return redirect(url_for("live" if role == "admin" else "track"))
+        error = "Wrong password"
+    return render_template("login.html", error=error)
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
 
 
 # ---------------------------------------------------------------- pages
 @app.route("/")
-def index():
-    return render_template("index.html")
+def home():
+    return redirect(url_for("live"))
+
+
+@app.route("/live")
+def live():
+    return render_template("live.html", page="live")
+
+
+@app.route("/report")
+def report():
+    return render_template("report.html", page="report")
+
+
+@app.route("/photos")
+def photos():
+    return render_template("photos.html", page="photos")
+
+
+@app.route("/track")
+def track():
+    return render_template("track.html")
 
 
 @app.route("/uploads/<path:name>")
@@ -79,13 +289,279 @@ def uploaded_file(name):
     return send_from_directory(UPLOAD_DIR, name)
 
 
-# ---------------------------------------------------------------- API
+# ---------------------------------------------------------------- tracker API (phone)
+@app.post("/api/trip/start")
+def trip_start():
+    data = request_data()
+    device = clean_device(data.get("device"))
+    with db() as conn:
+        trip = open_trip(conn, device)
+        if trip:  # already running (e.g. the page was reloaded) -> just carry on
+            return jsonify({"trip_id": trip["id"], "started_at": trip["started_at"], "resumed": True})
+        photo, pos = save_proof_photo(conn, device, "start", "Start of day", data)
+        if not pos:
+            return jsonify({"error": "location is needed to start the day"}), 400
+        cur = conn.execute(
+            "INSERT INTO trips (device, started_at, start_lat, start_lon, start_photo) VALUES (?, ?, ?, ?, ?)",
+            (device, iso(now_local()), pos[0], pos[1], photo))
+        trip = conn.execute("SELECT * FROM trips WHERE id = ?", (cur.lastrowid,)).fetchone()
+    return jsonify({"trip_id": trip["id"], "started_at": trip["started_at"], "resumed": False}), 201
+
+
+def close_trip(conn, trip, photo=None, pos=None):
+    pts = locations_for(conn, trip["device"], parse_iso(trip["started_at"]) - timedelta(days=1),
+                        now_local() + timedelta(days=1), trip_id=trip["id"])
+    s = summarize(pts)
+    end = s["end"] or {}
+    lat, lon = pos if pos else (end.get("lat"), end.get("lon"))
+    conn.execute("UPDATE trips SET ended_at = ?, end_lat = ?, end_lon = ?, distance_km = ?, end_photo = ? "
+                 "WHERE id = ?", (iso(now_local()), lat, lon, s["distance_km"], photo, trip["id"]))
+    return s
+
+
+@app.post("/api/trip/end")
+def trip_end():
+    data = request_data()
+    device = clean_device(data.get("device"))
+    with db() as conn:
+        trip = open_trip(conn, device)
+        if not trip:
+            return jsonify({"error": "no trip is running for this device"}), 404
+        photo, pos = save_proof_photo(conn, device, "end", "End of day", data)
+        s = close_trip(conn, trip, photo, pos)
+    return jsonify({"trip_id": trip["id"], "distance_km": s["distance_km"], "duration_s": s["duration_s"]})
+
+
+@app.get("/api/trip/status")
+def trip_status():
+    device = clean_device(request.args.get("device"))
+    with db() as conn:
+        trip = open_trip(conn, device)
+        start, end = day_bounds(now_local().date())
+        s = summarize(locations_for(conn, device, start, end))
+    return jsonify({
+        "device": device,
+        "trip": dict(trip) if trip else None,
+        "today_km": s["distance_km"],
+        "today_points": s["points_used"],
+    })
+
+
+def save_location(conn, device, p, trip_id):
+    lat, lon = num(p.get("lat")), num(p.get("lon"))
+    if not valid_latlon(lat, lon):
+        return False
+    conn.execute(
+        "INSERT INTO locations (device, trip_id, lat, lon, accuracy, speed, heading, altitude, battery, "
+        "recorded_at, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (device, trip_id, lat, lon, num(p.get("accuracy")), num(p.get("speed")), num(p.get("heading")),
+         num(p.get("altitude")), num(p.get("battery")), iso(time_from_client(p.get("ts"))), iso(now_local())))
+    return True
+
+
+@app.post("/api/location")
+def post_location():
+    """Body: {device, points: [{lat, lon, accuracy, speed, heading, altitude, battery, ts}, ...]}.
+    Many points at once is allowed, so a phone that was offline can send everything it saved."""
+    data = request.get_json(silent=True) or {}
+    device = clean_device(data.get("device"))
+    points = data.get("points") or [data]
+    if not isinstance(points, list) or len(points) > 1000:
+        return jsonify({"error": "points must be a list of at most 1000"}), 400
+    with db() as conn:
+        trip = open_trip(conn, device)
+        saved = sum(save_location(conn, device, p, trip["id"] if trip else None)
+                    for p in points if isinstance(p, dict))
+    return jsonify({"saved": saved, "trip_id": trip["id"] if trip else None})
+
+
+@app.post("/api/visit")
+def post_visit():
+    """A marketing visit (shop, client, dealer) at the current position, with a note and optional photo."""
+    data = request_data()
+    with db() as conn:
+        photo, pos = save_proof_photo(conn, clean_device(data.get("device")), "visit", "Visit", data)
+    if not pos:
+        return jsonify({"error": "lat and lon are required"}), 400
+    return jsonify({"photo": photo, "lat": pos[0], "lon": pos[1]}), 201
+
+
+@app.route("/osmand", methods=["GET", "POST"])
+def osmand():
+    """For the free 'Traccar Client' phone app (OsmAnd protocol), which keeps tracking with the
+    screen off. Set its server URL to  https://<your-site>/osmand?key=<TRACKER_KEY>  and its
+    device id to the vehicle name."""
+    args = request.values
+    if not secrets.compare_digest(args.get("key", ""), TRACKER_KEY):
+        return "bad key", 403
+    device = clean_device(args.get("id") or args.get("deviceid"))
+    ts = num(args.get("timestamp"))
+    if ts is not None and ts < 10_000_000_000:  # seconds -> milliseconds
+        ts *= 1000
+    speed_knots = num(args.get("speed"))
+    p = {"lat": args.get("lat"), "lon": args.get("lon"), "accuracy": args.get("accuracy"),
+         "speed": speed_knots * 0.514444 if speed_knots is not None else None,   # knots -> m/s
+         "heading": args.get("bearing"), "altitude": args.get("altitude"), "battery": args.get("batt"),
+         "ts": ts}
+    with db() as conn:
+        trip = open_trip(conn, device)
+        if not trip:  # the app has no Start/End buttons, so the first point starts the trip
+            cur = conn.execute("INSERT INTO trips (device, started_at, start_lat, start_lon) VALUES (?, ?, ?, ?)",
+                               (device, iso(now_local()), num(p["lat"]), num(p["lon"])))
+            trip = {"id": cur.lastrowid}
+        if not save_location(conn, device, p, trip["id"]):
+            return "bad lat/lon", 400
+    return "OK"
+
+
+# ---------------------------------------------------------------- manager API
+@app.get("/api/devices")
+def devices():
+    with db() as conn:
+        rows = conn.execute("SELECT device FROM locations UNION SELECT device FROM trips "
+                            "UNION SELECT device FROM points ORDER BY device").fetchall()
+    return jsonify([r["device"] for r in rows])
+
+
+@app.get("/api/live")
+def live_status():
+    """Latest position and today's numbers for every vehicle."""
+    now = now_local()
+    start, end = day_bounds(now.date())
+    out = []
+    with db() as conn:
+        names = [r["device"] for r in conn.execute("SELECT DISTINCT device FROM locations")]
+        for device in names:
+            last2 = conn.execute("SELECT * FROM locations WHERE device = ? ORDER BY recorded_at DESC, id DESC "
+                                 "LIMIT 2", (device,)).fetchall()
+            last = dict(last2[0])
+            seen = parse_iso(last["recorded_at"])
+            online = now - seen <= ONLINE_WINDOW
+            speed = last["speed"]
+            if speed is None and len(last2) == 2:
+                dt = (seen - parse_iso(last2[1]["recorded_at"])).total_seconds()
+                if dt > 0:
+                    speed = haversine_m(last2[1]["lat"], last2[1]["lon"], last["lat"], last["lon"]) / dt
+            moving = (speed or 0) > 1.5   # m/s, about 5 km/h
+            trip = open_trip(conn, device)
+            today = summarize(locations_for(conn, device, start, end))
+            out.append({
+                "device": device,
+                "lat": last["lat"], "lon": last["lon"],
+                "accuracy": last["accuracy"], "battery": last["battery"], "heading": last["heading"],
+                "speed_kmh": round((speed or 0) * 3.6, 1),
+                "last_seen": last["recorded_at"],
+                "seconds_ago": int((now - seen).total_seconds()),
+                "status": "offline" if not online else "moving" if moving else "stopped",
+                "on_duty": trip is not None,
+                "trip_started_at": trip["started_at"] if trip else None,
+                "today_km": today["distance_km"],
+                "today_route": today["route"],
+            })
+    return jsonify({"now": iso(now), "vehicles": out})
+
+
+def build_report(device, day):
+    start, end = day_bounds(day)
+    with db() as conn:
+        s = summarize(locations_for(conn, device, start, end))
+        trips = [dict(r) for r in conn.execute(
+            "SELECT * FROM trips WHERE device = ? AND started_at >= ? AND started_at < ? ORDER BY started_at",
+            (device, iso(start), iso(end)))]
+        visits = [dict(r) for r in conn.execute(
+            "SELECT * FROM points WHERE device = ? AND recorded_at >= ? AND recorded_at < ? ORDER BY recorded_at",
+            (device, iso(start), iso(end)))]
+    return {"device": device, "date": day.isoformat(), "summary": summary_json(s), "trips": trips,
+            "visits": visits}
+
+
+def report_args():
+    device = clean_device(request.args.get("device"))
+    try:
+        day = date.fromisoformat(request.args.get("date") or now_local().date().isoformat())
+    except ValueError:
+        abort(400)
+    return device, day
+
+
+@app.get("/api/report")
+def report_json():
+    return jsonify(build_report(*report_args()))
+
+
+def hms(seconds):
+    seconds = int(seconds or 0)
+    return f"{seconds // 3600}h {seconds % 3600 // 60:02d}m"
+
+
+@app.get("/api/report.csv")
+def report_csv():
+    rep = build_report(*report_args())
+    s = rep["summary"]
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["Daily travel report"])
+    w.writerow(["Vehicle", rep["device"]])
+    w.writerow(["Date", rep["date"]])
+    w.writerow(["Start time", s["start"]["t"] if s["start"] else ""])
+    w.writerow(["Start lat,lon", f'{s["start"]["lat"]:.6f},{s["start"]["lon"]:.6f}' if s["start"] else ""])
+    w.writerow(["End time", s["end"]["t"] if s["end"] else ""])
+    w.writerow(["End lat,lon", f'{s["end"]["lat"]:.6f},{s["end"]["lon"]:.6f}' if s["end"] else ""])
+    w.writerow(["Distance (km)", s["distance_km"]])
+    w.writerow(["Total time", hms(s["duration_s"])])
+    w.writerow(["Moving time", hms(s["moving_s"])])
+    w.writerow(["Stopped time", hms(s["stopped_s"])])
+    w.writerow(["Average moving speed (km/h)", s["avg_kmh"]])
+    w.writerow(["Top speed (km/h)", s["max_kmh"]])
+    w.writerow(["Tracking gaps (phone sent nothing)", len(s["gaps"])])
+    w.writerow([])
+    w.writerow(["Stops"])
+    w.writerow(["#", "From", "To", "Duration", "Lat", "Lon", "Map link"])
+    for i, st in enumerate(s["stops"], 1):
+        w.writerow([i, st["start"], st["end"], hms(st["duration_s"]), f'{st["lat"]:.6f}', f'{st["lon"]:.6f}',
+                    f'https://www.google.com/maps?q={st["lat"]:.6f},{st["lon"]:.6f}'])
+    w.writerow([])
+    w.writerow(["Tracking gaps"])
+    w.writerow(["From", "To", "Length", "Moved (km)"])
+    for g in s["gaps"]:
+        w.writerow([g["start"], g["end"], hms(g["duration_s"]), g["jump_km"]])
+    w.writerow([])
+    w.writerow(["Visits / photos"])
+    w.writerow(["Time", "Type", "Note", "Lat", "Lon"])
+    for v in rep["visits"]:
+        w.writerow([v["recorded_at"], v["source"], v["label"], f'{v["lat"]:.6f}', f'{v["lon"]:.6f}'])
+    name = f'report_{secure_filename(rep["device"]) or "vehicle"}_{rep["date"]}.csv'
+    return Response("﻿" + buf.getvalue(), mimetype="text/csv",   # ﻿ so Excel reads it as UTF-8
+                    headers={"Content-Disposition": f"attachment; filename={name}"})
+
+
+@app.get("/api/report.gpx")
+def report_gpx():
+    """The day's route as GPX, which opens in Google Earth, Strava, OsmAnd, QGIS..."""
+    device, day = report_args()
+    start, end = day_bounds(day)
+    with db() as conn:
+        pts = locations_for(conn, device, start, end)
+    from xml.sax.saxutils import escape
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+             '<gpx version="1.1" creator="Geotag Tracking System" xmlns="http://www.topografix.com/GPX/1/1">',
+             f"<trk><name>{escape(device)} {day.isoformat()}</name><trkseg>"]
+    for p in pts:
+        utc = p["t"].replace(tzinfo=TZ).astimezone(ZoneInfo("UTC")).strftime("%Y-%m-%dT%H:%M:%SZ")
+        lines.append(f'<trkpt lat="{p["lat"]:.7f}" lon="{p["lon"]:.7f}"><time>{utc}</time></trkpt>')
+    lines.append("</trkseg></trk></gpx>")
+    name = f'route_{secure_filename(device) or "vehicle"}_{day.isoformat()}.gpx'
+    return Response("\n".join(lines), mimetype="application/gpx+xml",
+                    headers={"Content-Disposition": f"attachment; filename={name}"})
+
+
+# ---------------------------------------------------------------- photo geotag API
 @app.get("/api/points")
 def list_points():
-    sql, args = "SELECT * FROM points", []
+    sql, args = "SELECT * FROM points WHERE source IN ('photo', 'checkin')", []
     device = request.args.get("device")
     if device:
-        sql += " WHERE device = ?"
+        sql += " AND device = ?"
         args.append(device)
     sql += " ORDER BY recorded_at, id"
     with db() as conn:
@@ -118,7 +594,8 @@ def upload_photos():
             cur = conn.execute(
                 "INSERT INTO points (source, device, label, lat, lon, altitude, filename, recorded_at) "
                 "VALUES ('photo', ?, ?, ?, ?, ?, ?, ?)",
-                (device, original, tag["lat"], tag["lon"], tag["altitude"], stored, tag["taken_at"] or now_iso()),
+                (device, original, tag["lat"], tag["lon"], tag["altitude"], stored,
+                 tag["taken_at"] or iso(now_local())),
             )
             saved.append({"id": cur.lastrowid, "file": original, **tag})
     return jsonify({"saved": saved, "skipped": skipped})
@@ -127,19 +604,15 @@ def upload_photos():
 @app.post("/api/checkin")
 def checkin():
     data = request.get_json(silent=True) or {}
-    try:
-        lat, lon = float(data["lat"]), float(data["lon"])
-    except (KeyError, TypeError, ValueError):
-        return jsonify({"error": "lat and lon are required numbers"}), 400
-    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
-        return jsonify({"error": "lat/lon out of range"}), 400
-    accuracy = data.get("accuracy")
+    lat, lon = num(data.get("lat")), num(data.get("lon"))
+    if not valid_latlon(lat, lon):
+        return jsonify({"error": "lat and lon are required numbers in range"}), 400
     with db() as conn:
         cur = conn.execute(
             "INSERT INTO points (source, device, label, lat, lon, accuracy, recorded_at) "
             "VALUES ('checkin', ?, ?, ?, ?, ?, ?)",
             (clean_device(data.get("device")), (data.get("label") or "Check-in")[:80], lat, lon,
-             float(accuracy) if accuracy is not None else None, now_iso()),
+             num(data.get("accuracy")), iso(now_local())),
         )
     return jsonify({"id": cur.lastrowid}), 201
 
@@ -161,18 +634,19 @@ def delete_point(point_id):
 
 @app.get("/api/stats")
 def stats():
-    """Per device: number of points and total distance travelled along its track."""
+    """Photo/check-in pins per device, with the distance along them in time order."""
     with db() as conn:
-        rows = [dict(r) for r in conn.execute("SELECT * FROM points ORDER BY recorded_at, id")]
-    devices = {}
+        rows = [dict(r) for r in conn.execute("SELECT * FROM points WHERE source IN ('photo', 'checkin') "
+                                              "ORDER BY recorded_at, id")]
+    devices_ = {}
     for p in rows:
-        d = devices.setdefault(p["device"], {"device": p["device"], "points": 0, "distance_km": 0.0, "_last": None})
+        d = devices_.setdefault(p["device"], {"device": p["device"], "points": 0, "distance_km": 0.0, "_last": None})
         if d["_last"]:
-            d["distance_km"] += haversine_km(d["_last"], p)
+            d["distance_km"] += haversine_m(d["_last"]["lat"], d["_last"]["lon"], p["lat"], p["lon"]) / 1000
         d["_last"] = p
         d["points"] += 1
     out = []
-    for d in devices.values():
+    for d in devices_.values():
         d.pop("_last")
         d["distance_km"] = round(d["distance_km"], 3)
         out.append(d)
@@ -199,4 +673,7 @@ def export_geojson():
 init_db()
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    if ADMIN_PASSWORD == "admin123" or TRACKER_KEY == "track123":
+        print(" * WARNING: using the default passwords. Set ADMIN_PASSWORD and TRACKER_KEY before hosting.")
+    # host=0.0.0.0 lets a phone on the same Wi-Fi open it (location needs HTTPS though - see README)
+    app.run(host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", 5000)), debug=True)
