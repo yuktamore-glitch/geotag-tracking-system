@@ -5,3 +5,4 @@ geotag.db
 uploads/
 .secret_key
 geotag-deploy.zip
+passwords.txt

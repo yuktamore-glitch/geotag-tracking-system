@@ -676,4 +676,6 @@ if __name__ == "__main__":
     if ADMIN_PASSWORD == "admin123" or TRACKER_KEY == "track123":
         print(" * WARNING: using the default passwords. Set ADMIN_PASSWORD and TRACKER_KEY before hosting.")
     # host=0.0.0.0 lets a phone on the same Wi-Fi open it (location needs HTTPS though - see README)
-    app.run(host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", 5000)), debug=True)
+    # debug mode only when asked for: its error pages must never be reachable from the internet
+    app.run(host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", 5000)),
+            debug=os.environ.get("FLASK_DEBUG") == "1")
