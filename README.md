@@ -78,9 +78,27 @@ python app.py
 ```
 
 Open **http://localhost:5000** and log in. The default passwords are `admin123` (manager) and `track123` (field staff).
-**Change them before real use** (see below).
+They're only for trying it on your own computer. **Never share the app on the internet with them**: use
+`run_private.ps1` (below) instead.
 
 `python simulate_day.py --clear` removes the demo data again.
+
+### 🔐 Run with private passwords: `run_private.ps1`
+
+```powershell
+.\run_private.ps1
+```
+
+| Step | What the script does |
+|---|---|
+| 1 | The first time, it creates **`passwords.txt`** with two random passwords (12 and 10 characters, letters and digits that can't be confused, so no `0/o` or `1/l`) |
+| 2 | Reads `ADMIN_PASSWORD=` and `TRACKER_KEY=` from that file into environment variables |
+| 3 | Starts `app.py` with **debug mode off** |
+
+- `passwords.txt` is listed in `.gitignore`, so it **never goes to GitHub**.
+- To choose your own passwords, edit the file and run the script again.
+- Debug mode is off by default because Flask's debug error page can run Python code. It must never be reachable
+  from the internet. Turn it on only locally, with `$env:FLASK_DEBUG = "1"`.
 
 ### Settings (environment variables)
 
@@ -96,16 +114,85 @@ Open **http://localhost:5000** and log in. The default passwords are `admin123` 
 $env:ADMIN_PASSWORD = "a-strong-password"; $env:TRACKER_KEY = "another-one"; python app.py
 ```
 
-### 📱 Using it from a real phone
+### 📱 Using it from a real phone: why it needs `https://`
 
-Phone browsers **only share GPS with `https://` sites** (or `localhost`). So for field staff, the app must be
-hosted on an HTTPS address, for example on **PythonAnywhere** or **Render** (both have free plans and give you
-`https://yourname...`). Then:
+Phone browsers **only share GPS with `https://` sites** (or `localhost`). `http://192.168.x.x:5000` on the same Wi-Fi
+**won't work**: the page opens, but location is refused. So the app needs an HTTPS address. There are two free ways:
 
-1. The worker opens `https://<your-site>/track` on their phone, logs in with the **tracker password**, and
-   uses **Add to Home screen** so it opens like an app.
-2. They type their vehicle number and name once (it's remembered), then tap **Start day**, take the photo, and **allow location**.
-3. They keep the page open. At the end of the day they tap **End day** and take the end photo.
+| | **A. VS Code port forwarding** | **B. PythonAnywhere hosting** |
+|---|---|---|
+| Cost | Free | Free (Beginner plan) |
+| Runs when your computer is off | ❌ no | ✅ yes, 24/7 |
+| Address | `https://xxxx-5000.inc1.devtunnels.ms` (can change) | `https://<username>.pythonanywhere.com` (fixed) |
+| Database and photos kept | ✅ on your computer | ✅ on PythonAnywhere's disk |
+| Setup time | 2 minutes | about 15 minutes, once |
+| Best for | testing, small office team | daily use by field staff |
+
+(Render's and Koyeb's free plans were rejected: their disk is wiped on every restart, so trips and photos would disappear.)
+
+### A. 🖥️ Run from VS Code and share with phones (port forwarding)
+
+The repo has a ready VS Code task in [.vscode/tasks.json](.vscode/tasks.json).
+
+1. Open the `geotag-tracking-system` folder in VS Code (**File → Open Folder…**).
+2. **Terminal → Run Task… → Run Geotag app**. Click **Allow** if asked.
+   The terminal shows `Running on http://127.0.0.1:5000`. Leave it open.
+3. Press **Ctrl + J** to open the bottom panel, then the **PORTS** tab → **Forward a Port** → type `5000` → Enter.
+   Sign in with GitHub if asked (this only gives VS Code permission to create the tunnel).
+4. **Right-click the row → Port Visibility → Public.** The Visibility column must say **🌐 Public**, not 🔒 Private.
+5. Copy the **Forwarded Address**:
+   - phone: `https://xxxx-5000.inc1.devtunnels.ms/track` (log in with **TRACKER_KEY**)
+   - computer: `https://xxxx-5000.inc1.devtunnels.ms/live` (log in with **ADMIN_PASSWORD**)
+6. To stop: the trash-can icon in the task's terminal, then right-click the port → **Stop Forwarding Port**.
+
+How it works: VS Code opens an outgoing, encrypted connection from your computer to Microsoft's
+**Dev Tunnels** service. Phones connect to Microsoft's `https://` address, and the traffic is passed down that connection to
+`127.0.0.1:5000`. Nothing on your router has to be opened.
+**Private** = only you, after a GitHub login. **Public** = anyone with the link, so your app's own passwords are the lock.
+
+⚡ Keep the computer awake: **Settings → System → Power → Sleep when plugged in → Never**. While it sleeps, phones
+can't upload. Their points wait on the phone (offline queue) and arrive when it wakes, but the live map stops.
+
+### B. ☁️ Host on PythonAnywhere (free, 24/7)
+
+Files used: [deploy/setup_pythonanywhere.sh](deploy/setup_pythonanywhere.sh) and
+[deploy/pythonanywhere_wsgi.py](deploy/pythonanywhere_wsgi.py).
+
+1. **Sign up** at pythonanywhere.com → *Pricing & signup* → **Beginner: $0/month** → *Create a Beginner account*.
+   - The username becomes your address: `yuktatrack` → `https://yuktatrack.pythonanywhere.com`.
+   - Click **Register** **once**, then click the link in the **confirmation email** (check Spam).
+   - Many quick attempts trigger *"Rate limit exceeded"*. Wait 15–60 minutes before trying again.
+2. **Make the upload zip** on your computer (it contains only files tracked by git, so no database and no passwords):
+   ```powershell
+   git archive -o geotag-deploy.zip HEAD
+   ```
+3. **Files** tab → **Upload a file** → choose `geotag-deploy.zip`. It goes to `/home/<username>/`.
+4. **Consoles** tab → **Bash**, and run:
+   ```bash
+   bash <(unzip -p ~/geotag-deploy.zip deploy/setup_pythonanywhere.sh)
+   ```
+   This unzips to `~/geotag-tracking-system`, creates the virtualenv `~/.virtualenvs/geotag` (Python 3.12) and installs
+   `flask`, `pillow` and `tzdata`. Running it again later **updates the code but keeps `geotag.db` and `uploads/`**.
+5. **Web** tab → **Add a new web app** → *Next* → **Manual configuration** → **Python 3.12**.
+   - **Virtualenv:** `/home/<username>/.virtualenvs/geotag`
+   - **WSGI configuration file** (click its link): replace everything with
+     [deploy/pythonanywhere_wsgi.py](deploy/pythonanywhere_wsgi.py) and put **your own two passwords** where it says `CHANGE-ME`.
+     The file refuses to start while a `CHANGE-ME` is left.
+   - **Force HTTPS:** enabled.
+   - Click the green **Reload** button.
+6. Open `https://<username>.pythonanywhere.com/live`.
+
+Free plan details: one web app and 512 MB disk. Phone camera photos are 2–5 MB each, so that's only about 100–250 photos:
+delete old ones from `uploads/`, or see *Ideas for later*. The site sleeps after **3 months** unless you
+click **"Run until 3 months from today"** on the Web tab. Outgoing internet is limited, but this app doesn't need any.
+
+### 📱 What the field worker does every day
+
+1. Opens `https://<your-site>/track` on the phone and logs in with the **tracker password** (only the first time; it's
+   remembered for 30 days). **Add to Home screen** makes it open like an app.
+2. Types the vehicle number and name once (remembered), taps **Start day**, takes the photo, and taps **Allow** for location.
+3. Keeps the page open with the screen on. **Log a visit** at each shop.
+4. At the end of the day, taps **End day** and takes the end photo.
 
 ### 🔋 Tracking with the screen off: Traccar Client (optional)
 
@@ -133,6 +220,11 @@ geotag-tracking-system/
 ├── simulate_day.py     # Demo data: a full working day + a vehicle that is live now
 ├── make_samples.py     # Creates test photos with GPS tags (for the photo page)
 ├── requirements.txt    # flask, pillow, tzdata
+├── run_private.ps1     # run locally with private passwords from passwords.txt (not in git)
+├── .vscode/tasks.json  # VS Code task "Run Geotag app"
+├── deploy/
+│   ├── setup_pythonanywhere.sh   # install / update on PythonAnywhere (keeps database + photos)
+│   └── pythonanywhere_wsgi.py    # WSGI file template (set your two passwords)
 ├── templates/
 │   ├── _nav.html       # top menu shared by manager pages
 │   ├── login.html
@@ -304,6 +396,31 @@ Note: WhatsApp and most social apps **remove** EXIF, so forwarded photos have no
 
 ---
 
+## 🩺 Troubleshooting (problems we really hit, and why)
+
+| What you see | Why it happens | Fix |
+|---|---|---|
+| Map tiles say **"Access blocked · 403 · not following the tile usage policy"** | OpenStreetMap refuses tile requests that don't say which website asked (the `Referer` header). The VS Code tunnel adds the header `Referrer-Policy: same-origin`, so the browser stopped sending it. | Already fixed: every tile request now sets `referrerPolicy: "strict-origin-when-cross-origin"` ([static/common.js](static/common.js)), and the pages have `<meta name="referrer" …>`. Press **Ctrl + F5** to reload. |
+| Phone login says **Wrong password**, but it's correct | Phone keyboards capitalise the first letter: `ab3x…` becomes `Ab3x…`. Passwords are case-sensitive. | Already fixed: the box has `autocapitalize="none" autocorrect="off" spellcheck="false"` and a **Show password** tick box. |
+| The link opens a **GitHub sign-in** page | The VS Code port is still 🔒 **Private** | Right-click the port → **Port Visibility → Public**. You can check from a PC: `curl -I <link>/login` must give `200`, not `302 … tunnels.api.visualstudio.com/auth`. |
+| Phone: **"GPS problem: User denied Geolocation"** | Location permission refused for this site | Chrome → ⋮ → Settings → Site settings → Location → allow the site. Also turn on phone **Location**. |
+| Phone: **"Location only works on https://"** | Opened with `http://…` or an IP address | Use the `https://` link (VS Code tunnel or PythonAnywhere). |
+| Worker shows **Offline** on the live map | No point for 3+ min: screen locked, page closed, or no internet | Keep the screen on, or use the **Traccar Client** app. Points saved offline arrive later with their real times. |
+| Only the demo vehicles on the map | The phone never got past login or **Start day** | Check the terminal log: `POST /login … 200` = wrong password, `302` = logged in. Then look for `POST /api/trip/start`. |
+| PythonAnywhere **"Rate limit exceeded"** | Too many sign-up or login tries in a few minutes | Wait 15–60 min and fill the form once. |
+| No PythonAnywhere confirmation email | Sign-up didn't finish (often because of the rate limit) | Check Spam, then sign up again after the wait. |
+| `ZoneInfoNotFoundError: Asia/Kolkata` on Windows | Windows has no time zone database, and Python needs the `tzdata` package | `pip install -r requirements.txt` (it includes `tzdata`). |
+
+## ✅ Tested on a real phone
+
+Through VS Code port forwarding, a real phone was tested end to end:
+- login with the tracker password
+- **Start day** with a camera photo
+- 5 live GPS points in about 2 minutes, accuracy about **±11 m**
+- **End day**
+
+The vehicle appeared on the computer's live map within 10 seconds. The daily report, CSV and GPX downloads all worked.
+
 ## 🧪 Testing it
 
 1. `python simulate_day.py`, then `python app.py`, and log in as admin.
@@ -318,6 +435,7 @@ Python · Flask · SQLite · Pillow (EXIF) · Leaflet.js + OpenStreetMap · Brow
 
 ## 💡 Ideas for later
 
+- Shrink photos on the phone before upload (e.g. 1600 px wide, about 300 KB) so the free 512 MB disk lasts for thousands of photos
 - Addresses instead of coordinates (reverse geocoding)
 - Geofences: alert when a vehicle leaves its area, or arrives at a client
 - Monthly km report per worker for fuel allowance

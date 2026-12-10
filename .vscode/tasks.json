@@ -1,0 +1,18 @@
+{
+  // Open THIS folder (geotag-tracking-system) in VS Code, then:
+  //   Terminal > Run Task... > "Run Geotag app"     (stop it with the trash-can icon in the terminal)
+  // Then share it: Ports tab > Forward a Port > 5000 > right-click > Port Visibility > Public.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run Geotag app",
+      "type": "shell",
+      "command": "powershell",
+      "args": ["-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}\\run_private.ps1"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    }
+  ]
+}
