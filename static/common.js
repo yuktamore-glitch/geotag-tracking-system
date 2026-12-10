@@ -25,8 +25,11 @@ function gmaps(lat, lon) { return `https://www.google.com/maps?q=${lat.toFixed(6
 
 function makeMap() {
   const map = L.map("map").setView([20.5937, 78.9629], 5);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  // OpenStreetMap refuses tiles when the browser hides which site is asking (some hosts and tunnels
+  // send "Referrer-Policy: same-origin"), so each tile request sets its own policy.
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19, attribution: "&copy; OpenStreetMap contributors",
+    referrerPolicy: "strict-origin-when-cross-origin",
   }).addTo(map);
   return map;
 }

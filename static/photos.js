@@ -1,7 +1,8 @@
 // Geotag Tracking System - front end (Leaflet map + API calls)
 
 const map = L.map("map").setView([20.5937, 78.9629], 5); // India
-L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  referrerPolicy: "strict-origin-when-cross-origin",  // see common.js
   maxZoom: 19,
   attribution: "&copy; OpenStreetMap contributors",
 }).addTo(map);

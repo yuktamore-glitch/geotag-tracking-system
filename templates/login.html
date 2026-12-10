@@ -11,8 +11,10 @@
     <h1>📍 Geotag Tracking</h1>
     <p class="sub">Managers use the admin password.<br>Field staff use the tracker password.</p>
     <label for="password">Password</label>
-    <input id="password" name="password" type="password" autocomplete="current-password" autofocus required>
-    {% if error %}<p class="err">{{ error }}</p>{% endif %}
+    <input id="password" name="password" type="password" autocomplete="current-password"
+           autocapitalize="none" autocorrect="off" spellcheck="false" autofocus required>
+    <label class="toggle"><input type="checkbox" onclick="password.type = this.checked ? 'text' : 'password'"> Show password</label>
+    {% if error %}<p class="err">{{ error }}. Check capital letters: phone keyboards often add one at the start.</p>{% endif %}
     <button type="submit">Log in</button>
   </form>
 </body>
