@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Staff · Geotag Tracking</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% include '_nav.html' %}
+  <main class="page">
+    <header>
+      <h1>Staff</h1>
+      <p class="sub">Workers use the phone tracker. Managers see the map and reports. Admins can also manage staff.</p>
+    </header>
+
+    {% if error %}<div class="flag" role="alert">⚠ {{ error }}.</div>{% endif %}
+    {% if new_login %}
+    <div class="notice" role="status">Login for <code>{{ new_login.username }}</code>, password <code>{{ new_login.password }}</code><br>
+      <span class="hint">Write it down now: it is shown only once.</span></div>
+    {% endif %}
+
+    <section>
+      <h2>Add a person</h2>
+      <form method="post" action="{{ url_for('staff_add') }}" class="form-row">
+        <div><label for="name">Name</label><input id="name" name="name" maxlength="60" required></div>
+        <div><label for="username">Username</label><input id="username" name="username" minlength="3" maxlength="30" autocapitalize="none" autocomplete="off" required></div>
+        <div><label for="role">Role</label>
+          <select id="role" name="role"><option value="worker">Worker</option><option value="manager">Manager</option><option value="admin">Admin</option></select></div>
+        <div><label for="device">Vehicle / tracking name</label>
+          <input id="device" name="device" list="free" maxlength="40" placeholder="Workers only" autocomplete="off"></div>
+        <button type="submit">Add</button>
+      </form>
+      <datalist id="free">{% for d in free %}<option value="{{ d }}">{% endfor %}</datalist>
+      <p class="hint">Pick an existing vehicle name to keep its old trips in the same report.</p>
+    </section>
+
+    <section class="table-wrap">
+      <table class="staff">
+        <thead><tr><th>Name</th><th>Role</th><th>Vehicle / tracking name</th><th>Actions</th></tr></thead>
+        <tbody>
+        {% for u in users %}
+          <tr class="{{ '' if u.active else 'off' }}">
+            <td><b>{{ u.name }}</b><br>{{ u.username }}{% if not u.active %} · switched off{% endif %}</td>
+            <td>{{ u.role|capitalize }}</td>
+            <td>{% if u.role == 'worker' %}
+              <form method="post" action="{{ url_for('staff_vehicle', user_id=u.id) }}">
+                <input name="device" value="{{ u.device }}" list="free" maxlength="40" aria-label="Vehicle of {{ u.name }}" required>
+                <button class="ghost">Save</button></form>
+              <details><summary class="hint">Traccar app URL</summary>
+                <code>{{ url_for('osmand', _external=True, key=u.traccar_key) }}</code><br>
+                <form method="post" action="{{ url_for('staff_key', user_id=u.id) }}"><button class="ghost">Make a new key</button></form>
+              </details>{% else %}–{% endif %}</td>
+            <td class="actions">{% if u.id != user.id %}
+              <form method="post" action="{{ url_for('staff_password', user_id=u.id) }}"
+                    onsubmit="return confirm('Make a new password? The old one stops working.')"><button class="ghost">New password</button></form>
+              <form method="post" action="{{ url_for('staff_active', user_id=u.id) }}"
+                    onsubmit="return confirm('Are you sure?')"><button class="ghost">{{ 'Switch off' if u.active else 'Switch on' }}</button></form>
+              {% else %}<span class="hint">You</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

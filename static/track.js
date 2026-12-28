@@ -5,9 +5,17 @@ const SEND_EVERY_MS = 30000;   // send at least every 30 s, even when standing s
 const SEND_AFTER_M = 25;       // ...or as soon as we have moved 25 m
 const $ = (id) => document.getElementById(id);
 
+const USER = document.body.dataset.user;      // who is logged in (the server decides the vehicle)
+const QUEUE_KEY = "queue:" + USER;            // each login has its own queue on a shared phone
+
+// points saved by the version without logins: keep them if they were for this same vehicle
+if (localStorage.getItem("queue") && localStorage.getItem("device") === document.body.dataset.device) {
+  if (!localStorage.getItem(QUEUE_KEY)) localStorage.setItem(QUEUE_KEY, localStorage.getItem("queue"));
+  localStorage.removeItem("queue");
+}
+
 const state = {
-  device: localStorage.getItem("device") || "",
-  queue: JSON.parse(localStorage.getItem("queue") || "[]"),
+  queue: JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]"),
   watchId: null,
   last: null,          // latest GPS fix
   lastSent: null,      // last fix put in the queue
@@ -15,7 +23,6 @@ const state = {
   wakeLock: null,
   battery: null,
 };
-$("device").value = state.device;
 
 function msg(text, bad = false) {
   $("msg").textContent = text;
@@ -29,14 +36,8 @@ function distM(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-function device() {
-  const d = $("device").value.trim();
-  localStorage.setItem("device", d);
-  return d;
-}
-
 function saveQueue() {
-  localStorage.setItem("queue", JSON.stringify(state.queue));
+  localStorage.setItem(QUEUE_KEY, JSON.stringify(state.queue));
   $("queue").textContent = state.queue.length;
 }
 
@@ -88,15 +89,16 @@ function stopWatching() {
 // ---------- upload (with offline queue)
 let flushing = false;
 async function flush() {
-  if (flushing || !state.queue.length || !device()) return;
+  if (flushing || !state.queue.length) return;
   flushing = true;
   try {
     const batch = state.queue.slice(0, 200);
     const res = await fetch("/api/location", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ device: device(), points: batch }),
+      body: JSON.stringify({ user_id: USER, points: batch }),
     });
     if (res.status === 401) { location.href = "/login"; return; }
+    if (res.status === 409) { location.reload(); return; }   // someone else logged in on this phone
     if (res.ok) {
       state.queue.splice(0, batch.length);
       saveQueue();
@@ -136,7 +138,7 @@ async function sendWithPhoto(url, photo, extra = {}) {
   const fix = toPoint(await getFix());
   state.last = fix;
   const fd = new FormData();
-  fd.append("device", device());
+  fd.append("user_id", USER);
   Object.entries({ ...fix, ...extra }).forEach(([k, v]) => v != null && fd.append(k, v));
   if (photo) fd.append("photo", photo, photo.name || "photo.jpg");
   msg("Uploading...");
@@ -151,13 +153,11 @@ function setOnDuty(on) {
   $("start-btn").hidden = on;
   $("end-btn").hidden = !on;
   $("visit-btn").hidden = !on;
-  $("device").disabled = on;
   $("state").textContent = on ? "ON DUTY · tracking live" : "Not on duty";
   $("state").className = on ? "state-on" : "state-off";
 }
 
 $("start-btn").onclick = async () => {
-  if (!device()) { msg("Type your vehicle / name first.", true); return $("device").focus(); }
   const photo = await takePhoto();
   if (!photo) return msg("A start photo is needed to begin the day.", true);
   try {
@@ -196,9 +196,8 @@ $("end-btn").onclick = async () => {
 
 // ---------- status from server (km today, resume after reload)
 async function refreshStatus() {
-  if (!device()) return;
   try {
-    const s = await fetch("/api/trip/status?device=" + encodeURIComponent(device())).then((r) => r.json());
+    const s = await fetch("/api/trip/status").then((r) => r.json());
     $("km").textContent = s.today_km.toFixed(2);
     if (s.trip && state.watchId == null) {       // trip still open -> carry on tracking
       state.startedAt = new Date(s.trip.started_at);

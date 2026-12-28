@@ -59,7 +59,15 @@ It also keeps the original feature: **photo geotags**, which reads the GPS posit
 | Downloads | **CSV** (opens in Excel: summary, stops with Google Maps links, gaps, visits) and **GPX** route (Google Earth, Strava, QGIS) |
 | Photo geotags `/photos` | Upload any photos: the GPS position inside each one is read and pinned |
 
-**Two logins:** the **admin password** (manager) opens everything. The **tracker password** (field staff) opens only the phone tracker.
+**A login for every person**, with three roles:
+
+| Role | Phone tracker | Live map, reports, photos | Staff page |
+|---|---|---|---|
+| Worker | ✅ only their own vehicle | ❌ | ❌ |
+| Manager | ❌ | ✅ | ❌ |
+| Admin | ❌ | ✅ | ✅ |
+
+The **Staff page** `/staff` adds people, makes new passwords, changes a worker's vehicle and switches accounts off.
 
 ---
 
@@ -77,8 +85,8 @@ python simulate_day.py          # optional: demo data (one finished day + one ve
 python app.py
 ```
 
-Open **http://localhost:5000** and log in. The default passwords are `admin123` (manager) and `track123` (field staff).
-They're only for trying it on your own computer. **Never share the app on the internet with them**: use
+Open **http://localhost:5000** and log in as `admin` with the password `admin123`. Then open **Staff** and add your workers.
+The default password is only for trying it on your own computer. **Never share the app on the internet with it**: use
 `run_private.ps1` (below) instead.
 
 `python simulate_day.py --clear` removes the demo data again.
@@ -91,12 +99,14 @@ They're only for trying it on your own computer. **Never share the app on the in
 
 | Step | What the script does |
 |---|---|
-| 1 | The first time, it creates **`passwords.txt`** with two random passwords (12 and 10 characters, letters and digits that can't be confused, so no `0/o` or `1/l`) |
-| 2 | Reads `ADMIN_PASSWORD=` and `TRACKER_KEY=` from that file into environment variables |
+| 1 | The first time, it creates **`passwords.txt`** with a random 12-character admin password (no look-alikes such as `0/o` or `1/l`) |
+| 2 | Reads `ADMIN_PASSWORD=` from that file into an environment variable |
 | 3 | Starts `app.py` with **debug mode off** |
 
 - `passwords.txt` is listed in `.gitignore`, so it **never goes to GitHub**.
-- To choose your own passwords, edit the file and run the script again.
+- It's the **first** password of the user `admin`. After the first start, the password is stored (hashed) in the database, so
+  editing the file changes nothing. Change it in the app: click your name in the menu.
+- Forgot it? Run `.venv\Scripts\flask.exe reset-password admin`, which prints a new one.
 - Debug mode is off by default because Flask's debug error page can run Python code. It must never be reachable
   from the internet. Turn it on only locally, with `$env:FLASK_DEBUG = "1"`.
 
@@ -104,14 +114,14 @@ They're only for trying it on your own computer. **Never share the app on the in
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `ADMIN_PASSWORD` | `admin123` | manager login |
-| `TRACKER_KEY` | `track123` | field staff login, and the key for the Traccar app |
+| `ADMIN_PASSWORD` | `admin123` | first password of the user `admin` |
 | `APP_TZ` | `Asia/Kolkata` | time zone used for "today" and report times |
 | `SECRET_KEY` | random, saved in `.secret_key` | signs the login cookie |
+| `DB_PATH` / `UPLOAD_DIR` | `geotag.db` / `uploads` | where the database and photos are kept |
 | `HOST` / `PORT` | `127.0.0.1` / `5000` | where the server listens |
 
 ```powershell
-$env:ADMIN_PASSWORD = "a-strong-password"; $env:TRACKER_KEY = "another-one"; python app.py
+$env:ADMIN_PASSWORD = "a-strong-password"; python app.py
 ```
 
 ### 📱 Using it from a real phone: why it needs `https://`
@@ -141,14 +151,14 @@ The repo has a ready VS Code task in [.vscode/tasks.json](.vscode/tasks.json).
    Sign in with GitHub if asked (this only gives VS Code permission to create the tunnel).
 4. **Right-click the row → Port Visibility → Public.** The Visibility column must say **🌐 Public**, not 🔒 Private.
 5. Copy the **Forwarded Address**:
-   - phone: `https://xxxx-5000.inc1.devtunnels.ms/track` (log in with **TRACKER_KEY**)
-   - computer: `https://xxxx-5000.inc1.devtunnels.ms/live` (log in with **ADMIN_PASSWORD**)
+   - phone: `https://xxxx-5000.inc1.devtunnels.ms/track` (a worker's login)
+   - computer: `https://xxxx-5000.inc1.devtunnels.ms/live` (a manager's or admin's login)
 6. To stop: the trash-can icon in the task's terminal, then right-click the port → **Stop Forwarding Port**.
 
 How it works: VS Code opens an outgoing, encrypted connection from your computer to Microsoft's
 **Dev Tunnels** service. Phones connect to Microsoft's `https://` address, and the traffic is passed down that connection to
 `127.0.0.1:5000`. Nothing on your router has to be opened.
-**Private** = only you, after a GitHub login. **Public** = anyone with the link, so your app's own passwords are the lock.
+**Private** = only you, after a GitHub login. **Public** = anyone with the link, so the app's own logins are the lock.
 
 ⚡ Keep the computer awake: **Settings → System → Power → Sleep when plugged in → Never**. While it sleeps, phones
 can't upload. Their points wait on the phone (offline queue) and arrive when it wakes, but the live map stops.
@@ -176,7 +186,7 @@ Files used: [deploy/setup_pythonanywhere.sh](deploy/setup_pythonanywhere.sh) and
 5. **Web** tab → **Add a new web app** → *Next* → **Manual configuration** → **Python 3.12**.
    - **Virtualenv:** `/home/<username>/.virtualenvs/geotag`
    - **WSGI configuration file** (click its link): replace everything with
-     [deploy/pythonanywhere_wsgi.py](deploy/pythonanywhere_wsgi.py) and put **your own two passwords** where it says `CHANGE-ME`.
+     [deploy/pythonanywhere_wsgi.py](deploy/pythonanywhere_wsgi.py) and put **your own admin password** where it says `CHANGE-ME`.
      The file refuses to start while a `CHANGE-ME` is left.
    - **Force HTTPS:** enabled.
    - Click the green **Reload** button.
@@ -188,9 +198,9 @@ click **"Run until 3 months from today"** on the Web tab. Outgoing internet is l
 
 ### 📱 What the field worker does every day
 
-1. Opens `https://<your-site>/track` on the phone and logs in with the **tracker password** (only the first time; it's
+1. Opens `https://<your-site>/track` on the phone and logs in with **their own username and password** (only the first time; it's
    remembered for 30 days). **Add to Home screen** makes it open like an app.
-2. Types the vehicle number and name once (remembered), taps **Start day**, takes the photo, and taps **Allow** for location.
+2. Checks the vehicle name shown at the top, taps **Start day**, takes the photo, and taps **Allow** for location.
 3. Keeps the page open with the screen on. **Log a visit** at each shop.
 4. At the end of the day, taps **End day** and takes the end photo.
 
@@ -201,8 +211,8 @@ tracking in a pocket, install the free **Traccar Client** app (Android / iOS) an
 
 | Setting | Value |
 |---|---|
-| Server URL | `https://<your-site>/osmand?key=<TRACKER_KEY>` |
-| Device identifier | the vehicle name, e.g. `MH12 AB 1234 - Rahul` |
+| Server URL | copy it from the **Staff page** → *Traccar app URL* (every worker has their own key) |
+| Device identifier | anything: the key decides whose vehicle it is |
 | Frequency | `30` seconds · Location accuracy: **high** |
 
 The app's points arrive at `/osmand` and show on the same live map and reports. The worker can still use
@@ -215,19 +225,23 @@ The app's points arrive at `/osmand` and show on the same live map and reports. 
 ```
 geotag-tracking-system/
 ├── app.py              # Flask server: login, pages, tracker API, live + report API, photo API, SQLite
+├── accounts.py         # Users, roles, password hashing, login limits
+├── tests/              # automated tests (python -m unittest)
 ├── tracking.py         # Trip maths: clean GPS, distance, stops, gaps, speeds  (no Flask - easy to test)
 ├── geotag.py           # Reads the GPS geotag from a photo's EXIF data
 ├── simulate_day.py     # Demo data: a full working day + a vehicle that is live now
 ├── make_samples.py     # Creates test photos with GPS tags (for the photo page)
 ├── requirements.txt    # flask, pillow, tzdata
-├── run_private.ps1     # run locally with private passwords from passwords.txt (not in git)
+├── run_private.ps1     # run locally with a private admin password from passwords.txt (not in git)
 ├── .vscode/tasks.json  # VS Code task "Run Geotag app"
 ├── deploy/
 │   ├── setup_pythonanywhere.sh   # install / update on PythonAnywhere (keeps database + photos)
-│   └── pythonanywhere_wsgi.py    # WSGI file template (set your two passwords)
+│   └── pythonanywhere_wsgi.py    # WSGI file template (set your admin password)
 ├── templates/
 │   ├── _nav.html       # top menu shared by manager pages
 │   ├── login.html
+│   ├── password.html   # change your own password
+│   ├── staff.html      # add and manage people (admin)
 │   ├── track.html      # phone tracker
 │   ├── live.html       # live map
 │   ├── report.html     # daily report
@@ -346,26 +360,41 @@ shows a warning. In the demo, the Karve Nagar visit photo is 8.2 km off.
 | `locations` | GPS point | `device`, `trip_id`, `lat`, `lon`, `accuracy`, `speed`, `heading`, `battery`, `recorded_at` (phone), `received_at` (server) |
 | `points` | photo / visit / check-in | `source` (`start`, `end`, `visit`, `photo`, `checkin`), `label`, `lat`, `lon`, `filename`, `exif_gap_m` |
 
+| `users` | person | `username`, `name`, `role`, `password_hash`, `device`, `traccar_key`, `active`, `session_version` |
+| `login_failures` | wrong password in the last 15 min | `username`, `at` |
+
+`trips`, `locations` and `points` also have `user_id`: the login that recorded the row (empty for rows older than accounts).
+
+**Late points:** a phone that was offline can send points after **End day**. Each point joins the trip that was running at its
+`recorded_at` time (± 5 minutes, because phone and server clocks differ), and that trip's `distance_km` is calculated again.
+
+**Upgrading an old database** happens by itself at the first start. A copy is saved first as `geotag.db.before-accounts`.
+
 An index on `locations(device, recorded_at)` keeps "today's points for this vehicle" fast, even with millions of rows.
 
 ### 10. API
 
 | Who | Method | URL | Body / params |
 |---|---|---|---|
-| phone | POST | `/api/trip/start` | form: `device, lat, lon, accuracy, photo` |
-| phone | POST | `/api/location` | JSON: `{device, points: [{lat, lon, accuracy, speed, heading, altitude, battery, ts}]}` (max 1000) |
-| phone | POST | `/api/visit` | form: `device, lat, lon, note, photo` |
-| phone | POST | `/api/trip/end` | form: `device, lat, lon, photo` |
-| phone | GET | `/api/trip/status?device=` | open trip and today's km |
-| Traccar | GET/POST | `/osmand?key=&id=&lat=&lon=&timestamp=&speed=&batt=` | OsmAnd protocol (speed in knots) |
+| phone | POST | `/api/trip/start` | form: `lat, lon, accuracy, photo` |
+| phone | POST | `/api/location` | JSON: `{points: [{lat, lon, accuracy, speed, heading, altitude, battery, ts}]}` (max 1000) |
+| phone | POST | `/api/visit` | form: `lat, lon, note, photo` |
+| phone | POST | `/api/trip/end` | form: `lat, lon, photo` |
+| phone | GET | `/api/trip/status` | open trip and today's km |
+| Traccar | GET/POST | `/osmand?key=&lat=&lon=&timestamp=&speed=&batt=` | OsmAnd protocol (speed in knots) |
 | manager | GET | `/api/live` | every vehicle's latest position and status |
 | manager | GET | `/api/report?device=&date=YYYY-MM-DD` | full day summary |
 | manager | GET | `/api/report.csv` · `/api/report.gpx` | downloads |
 
 ### 11. Security details
 
-- Passwords are compared with `secrets.compare_digest` (constant time). The login cookie is signed with `SECRET_KEY` and lasts 30 days.
-- Field staff can only reach the tracker endpoints. Every manager page and API returns 401 or redirects to login.
+- Passwords are stored only as salted **scrypt** hashes. The login cookie is signed with `SECRET_KEY` and lasts 30 days.
+- **5 wrong passwords** for one username block that username for 15 minutes. The limit is per username, not per IP address,
+  because behind a tunnel every phone has the same address. The downside: someone who knows a username can block it for a while.
+- Changing a password, or switching an account off, logs that person out on every device.
+- The vehicle comes from the **login**, not from the phone, so a worker can't record as someone else.
+- Every page is closed unless the role allows it. A test checks every address without a login.
+- Changes sent by another website's page are refused (CSRF), using the browser's `Sec-Fetch-Site` header.
 - Uploaded file names are cleaned with `secure_filename()` and given random names. Every text shown in the pages is HTML-escaped.
 - ⚠️ **Privacy:** tracking people's location is sensitive. Tell staff clearly when and why they are tracked
   (only between Start day and End day), and follow your local law and company policy.
@@ -401,7 +430,7 @@ Note: WhatsApp and most social apps **remove** EXIF, so forwarded photos have no
 | What you see | Why it happens | Fix |
 |---|---|---|
 | Map tiles say **"Access blocked · 403 · not following the tile usage policy"** | OpenStreetMap refuses tile requests that don't say which website asked (the `Referer` header). The VS Code tunnel adds the header `Referrer-Policy: same-origin`, so the browser stopped sending it. | Already fixed: every tile request now sets `referrerPolicy: "strict-origin-when-cross-origin"` ([static/common.js](static/common.js)), and the pages have `<meta name="referrer" …>`. Press **Ctrl + F5** to reload. |
-| Phone login says **Wrong password**, but it's correct | Phone keyboards capitalise the first letter: `ab3x…` becomes `Ab3x…`. Passwords are case-sensitive. | Already fixed: the box has `autocapitalize="none" autocorrect="off" spellcheck="false"` and a **Show password** tick box. |
+| Phone login says **Wrong username or password**, but it's correct | Phone keyboards capitalise the first letter: `ab3x…` becomes `Ab3x…`. Passwords are case-sensitive. | Already fixed: the box has `autocapitalize="none" autocorrect="off" spellcheck="false"` and a **Show password** tick box. |
 | The link opens a **GitHub sign-in** page | The VS Code port is still 🔒 **Private** | Right-click the port → **Port Visibility → Public**. You can check from a PC: `curl -I <link>/login` must give `200`, not `302 … tunnels.api.visualstudio.com/auth`. |
 | Phone: **"GPS problem: User denied Geolocation"** | Location permission refused for this site | Chrome → ⋮ → Settings → Site settings → Location → allow the site. Also turn on phone **Location**. |
 | Phone: **"Location only works on https://"** | Opened with `http://…` or an IP address | Use the `https://` link (VS Code tunnel or PythonAnywhere). |
@@ -414,7 +443,7 @@ Note: WhatsApp and most social apps **remove** EXIF, so forwarded photos have no
 ## ✅ Tested on a real phone
 
 Through VS Code port forwarding, a real phone was tested end to end:
-- login with the tracker password
+- login (this test was done before each worker had their own account)
 - **Start day** with a camera photo
 - 5 live GPS points in about 2 minutes, accuracy about **±11 m**
 - **End day**
@@ -423,11 +452,19 @@ The vehicle appeared on the computer's live map within 10 seconds. The daily rep
 
 ## 🧪 Testing it
 
+**Automated tests** (they use a temporary database, never your real one):
+
+```powershell
+python -m unittest
+```
+
+**By hand:**
+
 1. `python simulate_day.py`, then `python app.py`, and log in as admin.
 2. **Live map**: Priya is moving in Kharadi; Rahul is offline after finishing his day.
 3. **Daily report** → Rahul: 17.9 km, 3 stops (40/30/45 min), 2 visits, 1 tracking gap of 12 min, 2 bad readings
    ignored, and a warning that one visit photo is 8.2 km from the phone.
-4. **Tracker**: open `/track` in a second browser, log in with the tracker password and tap Start day. On a laptop, GPS comes from Wi-Fi and is less accurate.
+4. **Tracker**: open `/track` in a second browser, log in as a worker (add one on the Staff page) and tap Start day. On a laptop, GPS comes from Wi-Fi and is less accurate.
 
 ## 🛠️ Built with
 
@@ -439,4 +476,3 @@ Python · Flask · SQLite · Pillow (EXIF) · Leaflet.js + OpenStreetMap · Brow
 - Addresses instead of coordinates (reverse geocoding)
 - Geofences: alert when a vehicle leaves its area, or arrives at a client
 - Monthly km report per worker for fuel allowance
-- A separate login for each worker
