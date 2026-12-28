@@ -38,6 +38,7 @@ ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", accounts.DEFAULT_ADMIN_PASSWOR
 TZ = ZoneInfo(os.environ.get("APP_TZ", "Asia/Kolkata"))
 ONLINE_WINDOW = timedelta(minutes=3)   # no update for longer than this -> "offline"
 TRIP_GRACE = timedelta(minutes=5)      # phone and server clocks may differ by this much
+MAX_AGE = timedelta(days=7)            # older than this is refused
 
 
 def _secret_key():
@@ -80,7 +81,7 @@ def time_from_client(ts_ms):
         t = datetime.fromtimestamp(float(ts_ms) / 1000, TZ).replace(tzinfo=None, microsecond=0)
     except (TypeError, ValueError, OverflowError, OSError):
         return now
-    if t > now + timedelta(minutes=5) or t < now - timedelta(days=7):
+    if t > now + timedelta(minutes=5) or t < now - MAX_AGE:
         return now
     return t
 
@@ -147,6 +148,7 @@ def init_db():
                 radius_m REAL NOT NULL DEFAULT 150
             );
             CREATE TABLE IF NOT EXISTS fuel_rates (device TEXT PRIMARY KEY, rate REAL NOT NULL);  -- rupees per km
+            CREATE TABLE IF NOT EXISTS sent_events (id TEXT PRIMARY KEY, at TEXT NOT NULL, response TEXT);  -- see phone_action
             CREATE TABLE IF NOT EXISTS day_cache (       -- calculated results; safe to delete
                 kind TEXT, device TEXT, day TEXT, signature TEXT NOT NULL, result TEXT NOT NULL,
                 PRIMARY KEY (kind, device, day)
@@ -159,6 +161,8 @@ def init_db():
         cols = {r["name"] for r in conn.execute("PRAGMA table_info(points)")}
         if "exif_gap_m" not in cols:  # added later: metres between live GPS and the photo's own geotag
             conn.execute("ALTER TABLE points ADD COLUMN exif_gap_m REAL")
+        if "received_at" not in cols:  # later than recorded_at when the phone had no internet
+            conn.execute("ALTER TABLE points ADD COLUMN received_at TEXT")
         conn.executescript(accounts.SCHEMA)
         for table in ("trips", "locations", "points"):   # which login recorded the row (NULL = before accounts)
             if "user_id" not in {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}:
@@ -196,9 +200,9 @@ def request_data():
     return data if isinstance(data, dict) else request.form.to_dict()
 
 
-def save_proof_photo(conn, device, kind, label, data):
+def save_proof_photo(conn, device, kind, label, data, at):
     """Save a camera photo taken at Start day / End day / a visit, stamped with the phone's LIVE GPS
-    position and the server time. If the photo also has its own EXIF geotag, the distance between the two
+    position and the time `at`. If the photo also has its own EXIF geotag, the distance between the two
     is stored too, so the manager can spot an old photo being re-used."""
     f = request.files.get("photo")
     lat, lon = num(data.get("lat")), num(data.get("lon"))
@@ -222,10 +226,10 @@ def save_proof_photo(conn, device, kind, label, data):
         return None, None
     note = (data.get("note") or "").strip()[:120]
     conn.execute(
-        "INSERT INTO points (source, device, label, lat, lon, accuracy, exif_gap_m, filename, recorded_at, user_id) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO points (source, device, label, lat, lon, accuracy, exif_gap_m, filename, recorded_at, received_at, user_id) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (kind, device, f"{label}: {note}" if note else label, lat, lon, num(data.get("accuracy")),
-         exif_gap_m, stored, iso(now_local()), g.user["id"]))
+         exif_gap_m, stored, iso(at), iso(now_local()), g.user["id"]))
     return stored, (lat, lon)
 
 
@@ -247,10 +251,11 @@ def trip_at(conn, device, t):
     return min(trips, key=lambda tr: (seconds_outside(tr), -tr["id"]), default=None)
 
 
-def attach_stray_points(conn):
-    """One-time repair: earlier versions left points that arrived after End day without a trip."""
+def attach_stray_points(conn, device=None):
+    """Give points without a trip the trip that was running when they were recorded."""
     changed = set()
-    for p in conn.execute("SELECT id, device, recorded_at FROM locations WHERE trip_id IS NULL").fetchall():
+    for p in conn.execute("SELECT id, device, recorded_at FROM locations WHERE trip_id IS NULL "
+                          "AND (? IS NULL OR device = ?)", (device, device)).fetchall():
         trip = trip_at(conn, p["device"], parse_iso(p["recorded_at"]))
         if trip:
             conn.execute("UPDATE locations SET trip_id = ? WHERE id = ?", (trip["id"], p["id"]))
@@ -299,7 +304,7 @@ def summary_json(s):
 
 
 # ---------------------------------------------------------------- login
-PUBLIC_ENDPOINTS = {"login", "static", "osmand"}                    # osmand checks its own key
+PUBLIC_ENDPOINTS = {"login", "static", "osmand", "service_worker"}                    # osmand checks its own key
 ACCOUNT_ENDPOINTS = {"home", "logout", "change_password"}           # everyone who is logged in
 TRACKER_ENDPOINTS = {"track", "trip_start", "trip_end", "trip_status", "post_location", "post_visit"}   # workers
 ADMIN_ENDPOINTS = {"staff", "staff_add", "staff_password", "staff_vehicle", "staff_active", "staff_key",
@@ -527,6 +532,12 @@ def track():
     return render_template("track.html")
 
 
+@app.route("/sw.js")
+def service_worker():
+    """Lets /track open without internet. It must be served from the top folder to be allowed to do that."""
+    return send_from_directory(app.static_folder, "sw.js", max_age=0)
+
+
 @app.route("/uploads/<path:name>")
 def uploaded_file(name):
     return send_from_directory(UPLOAD_DIR, name)
@@ -534,44 +545,73 @@ def uploaded_file(name):
 
 # ---------------------------------------------------------------- tracker API (phone)
 # The vehicle always comes from the login, never from the phone, so nobody can record as someone else.
+def phone_action(handler):
+    """Start day, visit and End day can reach the server late (saved on a phone without internet) or twice
+    (the answer got lost, so the phone tried again). The phone therefore sends
+        event_id   a random id: the same id is only recorded once, a repeat gets the first answer again
+        age_ms     how long ago the button was tapped. An age works even if the phone's clock is wrong."""
+    @wraps(handler)
+    def run():
+        data = request_data()
+        age = timedelta(milliseconds=min(max(num(data.get("age_ms")) or 0, 0), 1e12))
+        if age > MAX_AGE:
+            return jsonify({"error": "this was recorded more than 7 days ago, too late to save"}), 400
+        now = now_local()
+        at = now - timedelta(seconds=int(age.total_seconds()))
+        event = f"{g.user['id']}:{str(data['event_id'])[:64]}" if data.get("event_id") else None
+        with db() as conn:
+            if event:
+                conn.execute("DELETE FROM sent_events WHERE at < ?", (iso(now - 2 * MAX_AGE),))
+                try:
+                    conn.execute("INSERT INTO sent_events (id, at) VALUES (?, ?)", (event, iso(now)))
+                except sqlite3.IntegrityError:
+                    return jsonify(json.loads(conn.execute("SELECT response FROM sent_events WHERE id = ?",
+                                                           (event,)).fetchone()[0]))
+            body, status = handler(conn, data, at)
+            if status >= 400:
+                conn.rollback()        # nothing recorded, so the phone may try again with the same id
+            elif event:
+                conn.execute("UPDATE sent_events SET response = ? WHERE id = ?", (json.dumps(body), event))
+        return jsonify(body), status
+    return run
+
+
 @app.post("/api/trip/start")
-def trip_start():
-    data = request_data()
+@phone_action
+def trip_start(conn, data, at):
     device = g.user["device"]
-    with db() as conn:
-        trip = open_trip(conn, device)
-        if trip:  # already running (e.g. the page was reloaded) -> just carry on
-            return jsonify({"trip_id": trip["id"], "started_at": trip["started_at"], "resumed": True})
-        photo, pos = save_proof_photo(conn, device, "start", "Start of day", data)
-        if not pos:
-            return jsonify({"error": "location is needed to start the day"}), 400
-        cur = conn.execute(
-            "INSERT INTO trips (device, started_at, start_lat, start_lon, start_photo, user_id) VALUES (?, ?, ?, ?, ?, ?)",
-            (device, iso(now_local()), pos[0], pos[1], photo, g.user["id"]))
-        trip = conn.execute("SELECT * FROM trips WHERE id = ?", (cur.lastrowid,)).fetchone()
-    return jsonify({"trip_id": trip["id"], "started_at": trip["started_at"], "resumed": False}), 201
+    trip = open_trip(conn, device)
+    if trip:  # already running (e.g. the page was reloaded) -> just carry on
+        return {"trip_id": trip["id"], "started_at": trip["started_at"], "resumed": True}, 200
+    photo, pos = save_proof_photo(conn, device, "start", "Start of day", data, at)
+    if not pos:
+        return {"error": "location is needed to start the day"}, 400
+    trip_id = conn.execute(
+        "INSERT INTO trips (device, started_at, start_lat, start_lon, start_photo, user_id) VALUES (?, ?, ?, ?, ?, ?)",
+        (device, iso(at), pos[0], pos[1], photo, g.user["id"])).lastrowid
+    attach_stray_points(conn, device)          # GPS points that arrived before a late Start day
+    return {"trip_id": trip_id, "started_at": iso(at), "resumed": False}, 201
 
 
-def close_trip(conn, trip, photo=None, pos=None):
+def close_trip(conn, trip, photo=None, pos=None, at=None):
     s = trip_summary(conn, trip)
     end = s["end"] or {}
     lat, lon = pos if pos else (end.get("lat"), end.get("lon"))
     conn.execute("UPDATE trips SET ended_at = ?, end_lat = ?, end_lon = ?, distance_km = ?, end_photo = ? "
-                 "WHERE id = ?", (iso(now_local()), lat, lon, s["distance_km"], photo, trip["id"]))
+                 "WHERE id = ?", (max(iso(at or now_local()), trip["started_at"]), lat, lon, s["distance_km"], photo, trip["id"]))
     return s
 
 
 @app.post("/api/trip/end")
-def trip_end():
-    data = request_data()
+@phone_action
+def trip_end(conn, data, at):
     device = g.user["device"]
-    with db() as conn:
-        trip = open_trip(conn, device)
-        if not trip:
-            return jsonify({"error": "no trip is running for this device"}), 404
-        photo, pos = save_proof_photo(conn, device, "end", "End of day", data)
-        s = close_trip(conn, trip, photo, pos)
-    return jsonify({"trip_id": trip["id"], "distance_km": s["distance_km"], "duration_s": s["duration_s"]})
+    trip = open_trip(conn, device)
+    if not trip or parse_iso(trip["started_at"]) > at + TRIP_GRACE:
+        return {"error": "no trip is running for this device"}, 404
+    photo, pos = save_proof_photo(conn, device, "end", "End of day", data, at)
+    s = close_trip(conn, trip, photo, pos, at)
+    return {"trip_id": trip["id"], "distance_km": s["distance_km"], "duration_s": s["duration_s"]}, 200
 
 
 @app.get("/api/trip/status")
@@ -623,14 +663,13 @@ def post_location():
 
 
 @app.post("/api/visit")
-def post_visit():
+@phone_action
+def post_visit(conn, data, at):
     """A marketing visit (shop, client, dealer) at the current position, with a note and optional photo."""
-    data = request_data()
-    with db() as conn:
-        photo, pos = save_proof_photo(conn, g.user["device"], "visit", "Visit", data)
+    photo, pos = save_proof_photo(conn, g.user["device"], "visit", "Visit", data, at)
     if not pos:
-        return jsonify({"error": "lat and lon are required"}), 400
-    return jsonify({"photo": photo, "lat": pos[0], "lon": pos[1]}), 201
+        return {"error": "lat and lon are required"}, 400
+    return {"photo": photo, "lat": pos[0], "lon": pos[1]}, 201
 
 
 @app.route("/osmand", methods=["GET", "POST"])
@@ -863,9 +902,10 @@ def report_csv():
         w.writerow([g["start"], g["end"], hms(g["duration_s"]), g["jump_km"]])
     w.writerow([])
     w.writerow(["Visits / photos"])
-    w.writerow(["Time", "Type", "Note", "Lat", "Lon"])
+    w.writerow(["Time", "Type", "Note", "Lat", "Lon", "Reached server"])
     for v in rep["visits"]:
-        w.writerow([v["recorded_at"], v["source"], csv_text(v["label"]), f'{v["lat"]:.6f}', f'{v["lon"]:.6f}'])
+        w.writerow([v["recorded_at"], v["source"], csv_text(v["label"]), f'{v["lat"]:.6f}', f'{v["lon"]:.6f}',
+                    v["received_at"] or ""])
     name = f'report_{secure_filename(rep["device"]) or "vehicle"}_{rep["date"]}.csv'
     return Response("﻿" + buf.getvalue(), mimetype="text/csv",   # ﻿ so Excel reads it as UTF-8
                     headers={"Content-Disposition": f"attachment; filename={name}"})

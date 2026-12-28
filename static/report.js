@@ -22,6 +22,12 @@ async function init() {
 function tile(value, label) { return `<div class="tile"><b>${value}</b><span>${label}</span></div>`; }
 function photo(file) { return file ? `<img src="/uploads/${encodeURIComponent(file)}" alt="">` : ""; }
 
+// minutes between the tap on the phone and its arrival here, 0 when it was sent straight away
+function lateMin(v) {
+  const m = v.received_at ? (new Date(v.received_at) - new Date(v.recorded_at)) / 60000 : 0;
+  return m >= 2 ? Math.round(m) : 0;
+}
+
 async function load() {
   const device = $("device").value, date = $("date").value;
   if (!device) return;
@@ -46,6 +52,8 @@ async function load() {
   if (s.gaps.length) flags.push(`${s.gaps.length} tracking gap(s), ${dur(s.gaps.reduce((a, g) => a + g.duration_s, 0))} in total: the phone sent nothing.`);
   rep.visits.filter((v) => v.exif_gap_m > 500).forEach((v) =>
     flags.push(`${esc(v.label)}: the photo's own GPS tag is ${(v.exif_gap_m / 1000).toFixed(1)} km from where the phone was. It may be an old photo.`));
+  const late = rep.visits.filter(lateMin);
+  if (late.length) flags.push(`${late.length} photo(s) or visit(s) were saved offline and sent later. Their times come from the phone.`);
   if (s.points_dropped) flags.push(`${s.points_dropped} bad GPS reading(s) ignored (poor accuracy or impossible jumps).`);
   $("flags").innerHTML = flags.map((f) => `<div class="flag">⚠ ${f}</div>`).join("");
 
@@ -94,7 +102,7 @@ async function load() {
 
   // ---- timeline (everything in time order)
   const events = [];
-  rep.visits.forEach((v) => events.push({ t: v.recorded_at, html: `${v.source === "visit" ? "🏪" : "📷"} ${esc(v.label)}` }));
+  rep.visits.forEach((v) => events.push({ t: v.recorded_at, html: `${v.source === "visit" ? "🏪" : "📷"} ${esc(v.label)}${lateMin(v) ? ` <small>sent ${dur(lateMin(v) * 60)} later</small>` : ""}` }));
   rep.client_visits.forEach((v) => events.push({ t: v.arrive, html: `📌 At ${esc(v.client)}: ${dur(v.duration_s)} (until ${hm(v.leave)})` }));
   s.stops.forEach((st, i) => events.push({ t: st.start, html: `⏸ Stop ${i + 1}: ${dur(st.duration_s)} (until ${hm(st.end)})` }));
   s.gaps.forEach((g) => events.push({ t: g.start, html: `<span class="err">⚠ No signal for ${dur(g.duration_s)} (moved ${g.jump_km} km)</span>` }));
