@@ -171,3 +171,4 @@ button.ghost:hover { background: #eef4ff; }
 .topnav { scrollbar-width: none; }
 @media (max-width: 1000px) { .topnav .brand { font-size: 0; margin-right: 4px; } .topnav .brand::first-letter { font-size: 1rem; } .topnav a { padding: 7px 8px; font-size: .84rem; } }
 #trust .vrow { font-size: .82rem; }
+[hidden] { display: none !important; }

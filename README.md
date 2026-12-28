@@ -225,8 +225,8 @@ The app's points arrive at `/osmand` and show on the same live map and reports. 
 
 ## 🧠 Trust interval: is this day genuine?
 
-Seven checks ([trust.py](trust.py)) each give a belief in *genuine* and in *fake*: speed, natural GPS signal, teleports, impossible gaps,
-photo position, visit position and replay of an earlier day. Dempster's rule combines them, and the belief in *genuine* is multiplied
+Eight checks ([trust.py](trust.py)) each give a belief in *genuine* and in *fake*: speed, natural GPS signal, teleports, impossible gaps,
+photo position, visit position, replay of an earlier day, and phone motion. Dempster's rule combines them, and the belief in *genuine* is multiplied
 by the share of the day in which the phone was heard.
 
 | Verdict | Meaning |
@@ -235,7 +235,12 @@ by the share of the day in which the phone was heard.
 | ? Unclear | evidence is missing (no signal, phone off). **Not an accusation** |
 | ! Suspicious | evidence contradicts the day. Open the report to see which check failed, and talk to the worker first |
 
-The accuracy was measured **only in simulation**: `python research/experiment.py`, then `research/figures.py` (these need `numpy` and
+**Phone motion** ([static/motion.js](static/motion.js)): between two GPS points the phone works out how much it shook and how far it turned.
+If GPS says "driving" while the phone lies still, or the turns don't match the route, the day is contradicted. Only three small numbers
+per point are sent, never raw sensor data. Some browsers need one tap on **Allow motion sensor**. Without the sensor (or with the
+Traccar app) the check is simply "unknown". It can't stop someone who refuses the sensor or forges its data.
+
+The accuracy was measured **only in simulation**: `python research/experiment.py`, `research/motion_study.py`, then `research/figures.py` (these need `numpy` and
 `matplotlib`). The paper is in [paper/](paper/) and is built by `paper/build_paper.py` (needs `python-docx`).
 
 ---
@@ -246,7 +251,7 @@ The accuracy was measured **only in simulation**: `python research/experiment.py
 geotag-tracking-system/
 ├── app.py              # Flask server: login, pages, tracker API, live + report API, photo API, SQLite
 ├── accounts.py         # Users, roles, password hashing, login limits
-├── trust.py            # trust interval: seven checks + Dempster's rule
+├── trust.py            # trust interval: eight checks + Dempster's rule
 ├── research/           # simulation study, results.json and figures
 ├── paper/              # IEEE-style paper (Word, PDF and the script that builds it)
 ├── tests/              # automated tests (python -m unittest)
@@ -272,6 +277,7 @@ geotag-tracking-system/
 │   └── photos.html     # photo geotags
 ├── static/
 │   ├── track.js        # GPS watch, offline queue, camera, wake lock
+│   ├── motion.js       # motion-sensor summary (shake and turn) for the trust interval
 │   ├── common.js       # map + helpers shared by live and report
 │   ├── live.js         # live map refresh every 10 s
 │   ├── report.js       # report: numbers, warnings, map, timeline
@@ -404,7 +410,7 @@ An index on `locations(device, recorded_at)` keeps "today's points for this vehi
 | Who | Method | URL | Body / params |
 |---|---|---|---|
 | phone | POST | `/api/trip/start` | form: `lat, lon, accuracy, photo` |
-| phone | POST | `/api/location` | JSON: `{points: [{lat, lon, accuracy, speed, heading, altitude, battery, ts}]}` (max 1000) |
+| phone | POST | `/api/location` | JSON: `{points: [{lat, lon, accuracy, speed, heading, altitude, battery, ts, shake, turn_a, turn_b}]}` (max 1000) |
 | phone | POST | `/api/visit` | form: `lat, lon, note, photo` |
 | phone | POST | `/api/trip/end` | form: `lat, lon, photo` |
 | phone | GET | `/api/trip/status` | open trip and today's km |

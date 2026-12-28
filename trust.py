@@ -11,12 +11,13 @@ So a phone without signal makes a day "unclear", never "suspicious".
 Points are dicts with lat, lon, t (datetime) and optional accuracy, speed. No Flask here: easy to test.
 """
 
+import math
 from bisect import bisect_left
 from collections import Counter
 from datetime import timedelta
 from statistics import median
 
-from tracking import GAP_S, _dist, find_gaps, haversine_m
+from tracking import GAP_S, _dist, clean, find_gaps, haversine_m
 
 SUSPICIOUS_F = 0.5       # belief in "fake" at or above this -> suspicious
 VERIFIED_G = 0.6         # belief in "genuine" at or above this (and not suspicious) -> verified
@@ -160,9 +161,75 @@ def check_replay(pts, history):
     return (0.0 if f else 0.2), f, f"{share:.0%} of the moving points repeat an earlier day to the metre"
 
 
+def blocks(pts, min_s=15, min_m=60, max_s=90):
+    """Join neighbouring points until they are far enough apart to give a reliable direction.
+    Returns runs of blocks without holes: [[{moved, seconds, bearing, shake, turn_a, turn_b}, ...], ...]"""
+    runs, run, a, parts = [], [], None, []
+    for p in pts:
+        if a is None:
+            a = p
+            continue
+        parts.append((p, (p["t"] - (parts[-1][0] if parts else a)["t"]).total_seconds()))
+        s, d = (p["t"] - a["t"]).total_seconds(), _dist(a, p)
+        if s > max_s and d >= min_m or p.get("shake") is None or p.get("turn_a") is None or p.get("turn_b") is None:
+            if run:                                  # a hole: start again after it
+                runs.append(run)
+            run, a, parts = [], p, []
+            continue
+        if s >= min_s and (d >= min_m or s >= max_s):
+            y = math.radians(p["lat"] - a["lat"])
+            x = math.radians(p["lon"] - a["lon"]) * math.cos(math.radians(a["lat"]))
+            run.append({"moved": d, "seconds": s, "bearing": math.degrees(math.atan2(x, y)),
+                        "shake": sum(q["shake"] * dt for q, dt in parts) / s,
+                        "turn_a": sum(q["turn_a"] for q, _ in parts), "turn_b": sum(q["turn_b"] for q, _ in parts)})
+            a, parts = p, []
+    return runs + [run] if run else runs
+
+
+def correlation(xs, ys):
+    mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+    sx, sy = sum((x - mx) ** 2 for x in xs), sum((y - my) ** 2 for y in ys)
+    return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / math.sqrt(sx * sy) if sx and sy else 0.0
+
+
+STILL_SHAKE = 0.12      # m/s2; a phone lying on a table stays below this
+FAST_MS = 3             # only judge blocks in which GPS claims a real drive
+
+
+def check_motion(pts):
+    """When GPS says "driving", the phone must shake, and it must turn when the route turns.
+
+    The turn is measured around gravity, so the phone may lie in any position. Browsers disagree about the
+    axis names and the sign, so both axis orders are tried and only the strength of the agreement counts."""
+    runs = blocks(clean(pts)[0])                       # without GPS glitches: a jump looks like two sharp corners
+    drive = [b for r in runs for b in r if b["moved"] / b["seconds"] > FAST_MS]
+    if len(drive) < 20:
+        return None
+    still = sum(b["shake"] < STILL_SHAKE for b in drive) / len(drive)
+    f_still = 0.9 * ramp(still, 0.3, 0.7)
+    route, turn_a, turn_b = [], [], []
+    for r in runs:
+        for a, b in zip(r, r[1:]):
+            if min(a["moved"] / a["seconds"], b["moved"] / b["seconds"]) > FAST_MS:
+                corner = (b["bearing"] - a["bearing"] + 180) % 360 - 180
+                if abs(corner) > 150:                  # a U-turn: left or right can't be told apart
+                    continue
+                route.append(corner)
+                for name, out in (("turn_a", turn_a), ("turn_b", turn_b)):
+                    out.append((a[name] + b[name]) / 2)
+    text = f"the phone lay still in {still:.0%} of the driving"
+    if sum(abs(x) > 30 for x in route) < 12:           # too few corners to compare
+        return (0.0 if f_still else 0.25), f_still, text
+    agree = max(abs(correlation(route, turn_a)), abs(correlation(route, turn_b)))
+    f_turn = 0.85 * ramp(-agree, -0.25, -0.15)
+    f = max(f_still, f_turn)
+    return (0.0 if f else 0.45), f, f"{text}; turns agree with the route by {agree:.0%}"
+
+
 CHECKS = {
     "speed": "Speed agrees", "texture": "Natural GPS signal", "teleport": "No teleports", "gaps": "Gaps are possible",
     "photos": "Photos match", "visits": "Visits on route", "replay": "Not a replay",
+    "motion": "Phone moved like the route",
 }
 
 
@@ -175,7 +242,7 @@ def evidence(points, visits=(), history=frozenset()):
             last = p["t"]
     return pts, {"speed": check_speed(pts), "texture": check_texture(pts), "teleport": check_teleport(pts),
                  "gaps": check_gaps(pts), "photos": check_photos(visits), "visits": check_visits(pts, visits),
-                 "replay": check_replay(pts, history)}
+                 "replay": check_replay(pts, history), "motion": check_motion(pts)}
 
 
 def verdict(g, f):

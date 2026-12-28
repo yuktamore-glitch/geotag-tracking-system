@@ -40,9 +40,12 @@
     <p class="hint"><b>Keep this page open and the screen on</b> while on duty. Phone browsers pause
       location when the screen locks. For screen-off tracking, use the free <b>Traccar Client</b> app
       (setup steps are in the README).</p>
+    <p class="hint">Motion sensor: <b id="motion">checking…</b>. It shows that the phone really moved. Only three small numbers per GPS point are sent.</p>
+    <button id="motion-btn" hidden>Allow motion sensor</button>
     <p class="hint">Waiting to upload: <b id="queue">0</b> points (sent automatically when back online)</p>
   </section>
 
+  <script src="{{ url_for('static', filename='motion.js') }}"></script>
   <script src="{{ url_for('static', filename='track.js') }}"></script>
 </body>
 </html>
