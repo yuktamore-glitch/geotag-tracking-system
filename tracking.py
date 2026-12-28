@@ -138,3 +138,18 @@ def summarize(points):
         "gap_s": gap_s,
         "route": [[p["lat"], p["lon"]] for p in pts],
     }
+
+
+def geofence_visits(pts, client, min_s=2 * 60, away_s=5 * 60):
+    """When was the vehicle inside a client's circle? pts must be cleaned. Leaving for less than away_s
+    (GPS jitter at the edge) doesn't end a visit; passing by for less than min_s isn't one."""
+    visits = []
+    for p in pts:
+        if haversine_m(p["lat"], p["lon"], client["lat"], client["lon"]) > client["radius_m"]:
+            continue
+        if visits and (p["t"] - visits[-1]["leave"]).total_seconds() <= away_s:
+            visits[-1]["leave"] = p["t"]
+        else:
+            visits.append({"arrive": p["t"], "leave": p["t"]})
+    return [{**v, "client": client["name"], "duration_s": int((v["leave"] - v["arrive"]).total_seconds())}
+            for v in visits if (v["leave"] - v["arrive"]).total_seconds() >= min_s]

@@ -49,6 +49,12 @@ async function load() {
   if (s.points_dropped) flags.push(`${s.points_dropped} bad GPS reading(s) ignored (poor accuracy or impossible jumps).`);
   $("flags").innerHTML = flags.map((f) => `<div class="flag">⚠ ${f}</div>`).join("");
 
+  // ---- trust interval with its reasons
+  const MARK = { ok: "✓", bad: "!", unknown: "?" }, CLS = { ok: "good", bad: "bad", unknown: "warn" };
+  $("trust").innerHTML = s.points_used ? `<h2>Trust</h2>${trustBar(rep.trust)}<ul class="reasons">` + rep.trust.reasons.map((r) =>
+    `<li><b class="${CLS[r.result]}">${MARK[r.result]}</b><span>${esc(r.title)}<small>${esc(r.text)}</small></span></li>`).join("") + "</ul>" : "";
+  $("trust").hidden = !s.points_used;
+
   // ---- numbers
   $("summary").innerHTML = [
     tile(s.distance_km.toFixed(2) + " km", "distance"),
@@ -89,6 +95,7 @@ async function load() {
   // ---- timeline (everything in time order)
   const events = [];
   rep.visits.forEach((v) => events.push({ t: v.recorded_at, html: `${v.source === "visit" ? "🏪" : "📷"} ${esc(v.label)}` }));
+  rep.client_visits.forEach((v) => events.push({ t: v.arrive, html: `📌 At ${esc(v.client)}: ${dur(v.duration_s)} (until ${hm(v.leave)})` }));
   s.stops.forEach((st, i) => events.push({ t: st.start, html: `⏸ Stop ${i + 1}: ${dur(st.duration_s)} (until ${hm(st.end)})` }));
   s.gaps.forEach((g) => events.push({ t: g.start, html: `<span class="err">⚠ No signal for ${dur(g.duration_s)} (moved ${g.jump_km} km)</span>` }));
   events.sort((a, b) => a.t.localeCompare(b.t));

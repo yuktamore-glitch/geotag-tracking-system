@@ -53,6 +53,9 @@ It also keeps the original feature: **photo geotags**, which reads the GPS posit
 **Manager**
 | Page | What it shows |
 |---|---|
+| Dashboard `/dashboard` | Refreshes itself every 10 s: vehicles on duty, km, visits, clients reached, a trust bar per vehicle, an activity feed with pop-ups, and a 14-day km chart |
+| Clients `/clients` | Click the map to add a client with a circle (geofence). Arrive and leave times are then found from GPS automatically |
+| Monthly `/monthly` | Km and fuel money per vehicle, split into verified / unclear / suspicious km, with CSV. An admin sets the ₹ per km |
 | Live map `/live` | Each vehicle as **Moving / Stopped / Offline**, last update, speed, today's km, battery, today's route. Refreshes every 10 s. |
 | Daily report `/report` | Pick a vehicle and a date: km, start → end time, moving / stopped time, average and top speed, start and end photos, a timeline, and a map with start (S), end (E), stops, visits and gaps |
 | Warnings | Tracking gaps · photo GPS far from the phone's GPS · bad GPS readings ignored · trip not ended |
@@ -220,12 +223,32 @@ The app's points arrive at `/osmand` and show on the same live map and reports. 
 
 ---
 
+## 🧠 Trust interval: is this day genuine?
+
+Seven checks ([trust.py](trust.py)) each give a belief in *genuine* and in *fake*: speed, natural GPS signal, teleports, impossible gaps,
+photo position, visit position and replay of an earlier day. Dempster's rule combines them, and the belief in *genuine* is multiplied
+by the share of the day in which the phone was heard.
+
+| Verdict | Meaning |
+|---|---|
+| ✓ Verified | well covered, and nothing contradicts it. **Not proof:** a skilled cheat can still pass |
+| ? Unclear | evidence is missing (no signal, phone off). **Not an accusation** |
+| ! Suspicious | evidence contradicts the day. Open the report to see which check failed, and talk to the worker first |
+
+The accuracy was measured **only in simulation**: `python research/experiment.py`, then `research/figures.py` (these need `numpy` and
+`matplotlib`). The paper is in [paper/](paper/) and is built by `paper/build_paper.py` (needs `python-docx`).
+
+---
+
 ## 🗂️ Project structure
 
 ```
 geotag-tracking-system/
 ├── app.py              # Flask server: login, pages, tracker API, live + report API, photo API, SQLite
 ├── accounts.py         # Users, roles, password hashing, login limits
+├── trust.py            # trust interval: seven checks + Dempster's rule
+├── research/           # simulation study, results.json and figures
+├── paper/              # IEEE-style paper (Word, PDF and the script that builds it)
 ├── tests/              # automated tests (python -m unittest)
 ├── tracking.py         # Trip maths: clean GPS, distance, stops, gaps, speeds  (no Flask - easy to test)
 ├── geotag.py           # Reads the GPS geotag from a photo's EXIF data
@@ -239,6 +262,7 @@ geotag-tracking-system/
 │   └── pythonanywhere_wsgi.py    # WSGI file template (set your admin password)
 ├── templates/
 │   ├── _nav.html       # top menu shared by manager pages
+│   ├── dashboard.html, clients.html, monthly.html
 │   ├── login.html
 │   ├── password.html   # change your own password
 │   ├── staff.html      # add and manage people (admin)
@@ -361,6 +385,9 @@ shows a warning. In the demo, the Karve Nagar visit photo is 8.2 km off.
 | `points` | photo / visit / check-in | `source` (`start`, `end`, `visit`, `photo`, `checkin`), `label`, `lat`, `lon`, `filename`, `exif_gap_m` |
 
 | `users` | person | `username`, `name`, `role`, `password_hash`, `device`, `traccar_key`, `active`, `session_version` |
+| `clients` | place to visit | `name`, `lat`, `lon`, `radius_m` |
+| `fuel_rates` | vehicle | `device`, `rate` |
+| `day_cache` | calculated day (safe to delete) | `kind`, `device`, `day`, `signature`, `result` |
 | `login_failures` | wrong password in the last 15 min | `username`, `at` |
 
 `trips`, `locations` and `points` also have `user_id`: the login that recorded the row (empty for rows older than accounts).
@@ -382,6 +409,9 @@ An index on `locations(device, recorded_at)` keeps "today's points for this vehi
 | phone | POST | `/api/trip/end` | form: `lat, lon, photo` |
 | phone | GET | `/api/trip/status` | open trip and today's km |
 | Traccar | GET/POST | `/osmand?key=&lat=&lon=&timestamp=&speed=&batt=` | OsmAnd protocol (speed in knots) |
+| manager | GET | `/api/dashboard` · `/api/monthly?month=YYYY-MM` · `/api/monthly.csv` | dashboard and monthly numbers |
+| manager | GET/POST/DELETE | `/api/clients` | `{name, lat, lon, radius_m}` |
+| admin | POST | `/api/rate` | `{device, rate}` |
 | manager | GET | `/api/live` | every vehicle's latest position and status |
 | manager | GET | `/api/report?device=&date=YYYY-MM-DD` | full day summary |
 | manager | GET | `/api/report.csv` · `/api/report.gpx` | downloads |
@@ -474,5 +504,4 @@ Python · Flask · SQLite · Pillow (EXIF) · Leaflet.js + OpenStreetMap · Brow
 
 - Shrink photos on the phone before upload (e.g. 1600 px wide, about 300 KB) so the free 512 MB disk lasts for thousands of photos
 - Addresses instead of coordinates (reverse geocoding)
-- Geofences: alert when a vehicle leaves its area, or arrives at a client
-- Monthly km report per worker for fuel allowance
+- Test the trust interval on real phones with scripted honest and dishonest days

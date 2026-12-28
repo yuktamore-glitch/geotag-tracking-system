@@ -43,6 +43,18 @@ function pin(color, text, size = 28) {
   });
 }
 
+// ---------- trust interval (see trust.py)
+const VERDICT = {
+  verified: { icon: "✓", label: "Verified", cls: "good" },
+  unclear: { icon: "?", label: "Unclear", cls: "warn" },
+  suspicious: { icon: "!", label: "Suspicious", cls: "bad" },
+};
+function trustBar(t) {
+  const lo = Math.round(t.low * 100), hi = Math.round(t.high * 100), v = VERDICT[t.verdict];
+  return `<div class="tbar" title="Trust between ${lo}% and ${hi}%"><i class="${v.cls}" style="left:${lo}%;width:${Math.max(hi - lo, 1.5)}%"></i></div>
+    <div class="vrow"><span class="verdict ${v.cls}"><b>${v.icon}</b> ${v.label}</span><span>${lo}–${hi}% · heard ${Math.round(t.coverage * 100)}% of the time</span></div>`;
+}
+
 async function getJSON(url) {
   const r = await fetch(url);
   if (r.status === 401) { location.href = "/login?next=" + encodeURIComponent(location.pathname); throw new Error("login"); }
