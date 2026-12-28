@@ -12,6 +12,19 @@ const STATUS = {
   offline: { color: "#868e96", label: "Offline" },
 };
 
+// move a marker smoothly to its new place instead of jumping
+function glide(marker, to) {
+  const from = marker.getLatLng(), t0 = performance.now();
+  cancelAnimationFrame(marker._glide);
+  if (document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return marker.setLatLng(to);
+  const step = (now) => {
+    const f = Math.min(Math.max((now - t0) / 1500, 0), 1);
+    marker.setLatLng([from.lat + (to[0] - from.lat) * f, from.lng + (to[1] - from.lng) * f]);
+    if (f < 1) marker._glide = requestAnimationFrame(step);
+  };
+  marker._glide = requestAnimationFrame(step);
+}
+
 async function refresh() {
   let data;
   try { data = await getJSON("/api/live"); } catch (e) { return; }
@@ -27,7 +40,8 @@ async function refresh() {
       <a href="${gmaps(v.lat, v.lon)}" target="_blank">Open in Google Maps</a> ·
       <a href="/report?device=${encodeURIComponent(v.device)}">Today's report</a>`;
     if (!markers[v.device]) markers[v.device] = L.marker([v.lat, v.lon]).addTo(map);
-    markers[v.device].setLatLng([v.lat, v.lon]).setIcon(icon).bindPopup(popup);
+    glide(markers[v.device], [v.lat, v.lon]);
+    markers[v.device].setIcon(icon).bindPopup(popup);
 
     if (routes[v.device]) routes[v.device].setLatLngs(v.today_route);
     else routes[v.device] = L.polyline(v.today_route, { color: colorFor(v.device), weight: 4, opacity: 0.75 }).addTo(map);

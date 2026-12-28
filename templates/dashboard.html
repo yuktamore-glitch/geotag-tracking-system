@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Dashboard · Geotag Tracking</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% include '_nav.html' %}
+  <main class="page">
+    <header class="row"><h1>Today</h1><p class="sub"><span id="beat" class="beat"></span> <span id="updated">Loading…</span></p></header>
+    <div id="tiles" class="kpis"></div>
+    <div class="cols">
+      <section>
+        <h2>How far can today be trusted?</h2>
+        <p class="hint">The bar shows the possible range. Wide = evidence is missing. Far left = evidence contradicts the day.</p>
+        <div id="trust"></div>
+      </section>
+      <section>
+        <h2>Activity</h2>
+        <ol id="feed" class="timeline" aria-live="polite"></ol>
+      </section>
+    </div>
+    <section>
+      <h2>Kilometres per day, all vehicles, last 14 days</h2>
+      <div id="chart" class="chart"></div>
+      <details><summary class="hint">Show as table</summary><table class="staff" id="chart-table"></table></details>
+    </section>
+  </main>
+  <div id="toasts" role="status"></div>
+  <script src="{{ url_for('static', filename='common.js') }}"></script>
+  <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</body>
+</html>

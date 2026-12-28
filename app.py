@@ -8,6 +8,7 @@
 
 import csv
 import io
+import json
 import os
 import secrets
 import sqlite3
@@ -22,9 +23,10 @@ from flask import (Flask, Response, abort, g, jsonify, redirect, render_template
 from werkzeug.utils import secure_filename
 
 import accounts
+import trust
 from accounts import AccountError
 from geotag import read_geotag
-from tracking import haversine_m, summarize
+from tracking import clean, geofence_visits, haversine_m, summarize
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_DIR = os.environ.get("UPLOAD_DIR", os.path.join(BASE_DIR, "uploads"))
@@ -138,6 +140,18 @@ def init_db():
                 recorded_at TEXT NOT NULL,                -- when the phone took the fix
                 received_at TEXT NOT NULL                 -- when the server got it
             );
+            CREATE TABLE IF NOT EXISTS clients (         -- places to visit, each with a circle (geofence)
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                lat REAL NOT NULL, lon REAL NOT NULL,
+                radius_m REAL NOT NULL DEFAULT 150
+            );
+            CREATE TABLE IF NOT EXISTS fuel_rates (device TEXT PRIMARY KEY, rate REAL NOT NULL);  -- rupees per km
+            CREATE TABLE IF NOT EXISTS day_cache (       -- calculated results; safe to delete
+                kind TEXT, device TEXT, day TEXT, signature TEXT NOT NULL, result TEXT NOT NULL,
+                PRIMARY KEY (kind, device, day)
+            );
+            CREATE INDEX IF NOT EXISTS idx_points_device_time ON points(device, recorded_at);
             CREATE INDEX IF NOT EXISTS idx_loc_device_time ON locations(device, recorded_at);
             CREATE INDEX IF NOT EXISTS idx_trip_device ON trips(device, ended_at);
             """
@@ -284,7 +298,8 @@ def summary_json(s):
 PUBLIC_ENDPOINTS = {"login", "static", "osmand"}                    # osmand checks its own key
 ACCOUNT_ENDPOINTS = {"home", "logout", "change_password"}           # everyone who is logged in
 TRACKER_ENDPOINTS = {"track", "trip_start", "trip_end", "trip_status", "post_location", "post_visit"}   # workers
-ADMIN_ENDPOINTS = {"staff", "staff_add", "staff_password", "staff_vehicle", "staff_active", "staff_key"}
+ADMIN_ENDPOINTS = {"staff", "staff_add", "staff_password", "staff_vehicle", "staff_active", "staff_key",
+                   "set_rate"}
 # everything else is for managers and admins
 
 
@@ -485,7 +500,7 @@ def staff_key(user_id):
 # ---------------------------------------------------------------- pages
 @app.route("/")
 def home():
-    return redirect(url_for("track" if g.user["role"] == "worker" else "live"))
+    return redirect(url_for("track" if g.user["role"] == "worker" else "dashboard"))
 
 
 @app.route("/live")
@@ -655,11 +670,75 @@ def devices():
     return jsonify([r["device"] for r in rows])
 
 
+# ---------------------------------------------------------------- calculated days (cached)
+def cached(conn, kind, device, day, signature, calculate):
+    """Reuse a day's result until its data changes. The signature describes that data."""
+    row = conn.execute("SELECT signature, result FROM day_cache WHERE kind = ? AND device = ? AND day = ?",
+                       (kind, device, day.isoformat())).fetchone()
+    if row and row["signature"] == signature:
+        return json.loads(row["result"])
+    result = calculate()
+    conn.execute("INSERT OR REPLACE INTO day_cache VALUES (?, ?, ?, ?, ?)",
+                 (kind, device, day.isoformat(), signature, json.dumps(result)))
+    return result
+
+
+def day_signature(conn, table, device, day):
+    start, end = day_bounds(day)
+    n, last = conn.execute(f"SELECT COUNT(*), MAX(id) FROM {table} WHERE device = ? AND recorded_at >= ? AND recorded_at < ?",
+                           (device, iso(start), iso(end))).fetchone()
+    return f"{n}:{last}"
+
+
+def day_summary(conn, device, day):
+    return cached(conn, "summary", device, day, "1/" + day_signature(conn, "locations", device, day),
+                  lambda: summary_json(summarize(locations_for(conn, device, *day_bounds(day)))))
+
+
+def day_trust(conn, device, day):
+    """The trust interval of trust.py for one vehicle and day."""
+    start, end = day_bounds(day)
+    now = now_local()
+    trips = [(parse_iso(t["started_at"]), min(parse_iso(t["ended_at"]) or now, end)) for t in conn.execute(
+        "SELECT started_at, ended_at FROM trips WHERE device = ? AND started_at >= ? AND started_at < ?",
+        (device, iso(start), iso(end)))]
+    running = any(e == now for _, e in trips)
+    signature = "/".join(["1", day_signature(conn, "locations", device, day), day_signature(conn, "points", device, day),
+                          str([iso(e) for _, e in trips if e != now]), now.strftime("%H:%M")[:-1] if running else ""])
+
+    def calculate():
+        proof = [{**dict(v), "t": parse_iso(v["recorded_at"])} for v in conn.execute(
+            "SELECT lat, lon, exif_gap_m, recorded_at FROM points WHERE device = ? AND recorded_at >= ? "
+            "AND recorded_at < ? AND source IN ('start', 'visit', 'end')", (device, iso(start), iso(end)))]
+        history = {trust.cell(p) for p in conn.execute(
+            "SELECT lat, lon FROM locations WHERE device = ? AND recorded_at >= ? AND recorded_at < ?",
+            (device, iso(start - timedelta(days=14)), iso(start)))}
+        return trust.assess(locations_for(conn, device, start, end), proof, history, trips)
+    return cached(conn, "trust", device, day, signature, calculate)
+
+
+def day_clients(conn, device, day):
+    """Automatic arrive / leave times at the clients' circles."""
+    clients = [dict(c) for c in conn.execute("SELECT * FROM clients ORDER BY name")]
+    if not clients:
+        return []
+    signature = json.dumps([[c["name"], c["lat"], c["lon"], c["radius_m"]] for c in clients])
+
+    def calculate():
+        pts, _ = clean(locations_for(conn, device, *day_bounds(day)))
+        found = [v for c in clients for v in geofence_visits(pts, c)]
+        return [{**v, "arrive": iso(v["arrive"]), "leave": iso(v["leave"])} for v in sorted(found, key=lambda v: v["arrive"])]
+    return cached(conn, "clients", device, day, day_signature(conn, "locations", device, day) + signature, calculate)
+
+
 @app.get("/api/live")
 def live_status():
-    """Latest position and today's numbers for every vehicle."""
     now = now_local()
-    start, end = day_bounds(now.date())
+    return jsonify({"now": iso(now), "vehicles": live_vehicles(now)})
+
+
+def live_vehicles(now):
+    """Latest position and today's numbers for every vehicle."""
     out = []
     with db() as conn:
         names = [r["device"] for r in conn.execute("SELECT DISTINCT device FROM locations")]
@@ -676,7 +755,7 @@ def live_status():
                     speed = haversine_m(last2[1]["lat"], last2[1]["lon"], last["lat"], last["lon"]) / dt
             moving = (speed or 0) > 1.5   # m/s, about 5 km/h
             trip = open_trip(conn, device)
-            today = summarize(locations_for(conn, device, start, end))
+            today = day_summary(conn, device, now.date())
             out.append({
                 "device": device,
                 "lat": last["lat"], "lon": last["lon"],
@@ -690,13 +769,14 @@ def live_status():
                 "today_km": today["distance_km"],
                 "today_route": today["route"],
             })
-    return jsonify({"now": iso(now), "vehicles": out})
+    return out
 
 
 def build_report(device, day):
     start, end = day_bounds(day)
     with db() as conn:
-        s = summarize(locations_for(conn, device, start, end))
+        s = day_summary(conn, device, day)
+        believed, clients = day_trust(conn, device, day), day_clients(conn, device, day)
         trips = [dict(r) for r in conn.execute(
             "SELECT t.*, u.name AS recorded_by FROM trips t LEFT JOIN users u ON u.id = t.user_id "
             "WHERE t.device = ? AND started_at >= ? AND started_at < ? ORDER BY started_at",
@@ -704,8 +784,8 @@ def build_report(device, day):
         visits = [dict(r) for r in conn.execute(
             "SELECT * FROM points WHERE device = ? AND recorded_at >= ? AND recorded_at < ? ORDER BY recorded_at",
             (device, iso(start), iso(end)))]
-    return {"device": device, "date": day.isoformat(), "summary": summary_json(s), "trips": trips,
-            "visits": visits}
+    return {"device": device, "date": day.isoformat(), "summary": s, "trips": trips,
+            "visits": visits, "trust": believed, "client_visits": clients}
 
 
 def report_args():
@@ -726,6 +806,12 @@ def recorded_by(rep):
     return sorted({t["recorded_by"] or "before accounts" for t in rep["trips"]})
 
 
+def csv_text(text):
+    """Excel runs cells that start with = + - @ as formulas; a quote in front makes them plain text."""
+    text = str(text or "")
+    return "'" + text if text[:1] in "=+-@\t\r" else text
+
+
 def hms(seconds):
     seconds = int(seconds or 0)
     return f"{seconds // 3600}h {seconds % 3600 // 60:02d}m"
@@ -738,7 +824,7 @@ def report_csv():
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["Daily travel report"])
-    w.writerow(["Vehicle", rep["device"]])
+    w.writerow(["Vehicle", csv_text(rep["device"])])
     w.writerow(["Recorded by", ", ".join(recorded_by(rep))])
     w.writerow(["Date", rep["date"]])
     w.writerow(["Start time", s["start"]["t"] if s["start"] else ""])
@@ -752,6 +838,13 @@ def report_csv():
     w.writerow(["Average moving speed (km/h)", s["avg_kmh"]])
     w.writerow(["Top speed (km/h)", s["max_kmh"]])
     w.writerow(["Tracking gaps (phone sent nothing)", len(s["gaps"])])
+    t = rep["trust"]
+    w.writerow(["Trust", f'{t["verdict"]} ({t["low"]:.0%} to {t["high"]:.0%})'])
+    w.writerow([])
+    w.writerow(["Client visits (from GPS)"])
+    w.writerow(["Client", "Arrive", "Leave", "Duration"])
+    for v in rep["client_visits"]:
+        w.writerow([csv_text(v["client"]), v["arrive"], v["leave"], hms(v["duration_s"])])
     w.writerow([])
     w.writerow(["Stops"])
     w.writerow(["#", "From", "To", "Duration", "Lat", "Lon", "Map link"])
@@ -767,7 +860,7 @@ def report_csv():
     w.writerow(["Visits / photos"])
     w.writerow(["Time", "Type", "Note", "Lat", "Lon"])
     for v in rep["visits"]:
-        w.writerow([v["recorded_at"], v["source"], v["label"], f'{v["lat"]:.6f}', f'{v["lon"]:.6f}'])
+        w.writerow([v["recorded_at"], v["source"], csv_text(v["label"]), f'{v["lat"]:.6f}', f'{v["lon"]:.6f}'])
     name = f'report_{secure_filename(rep["device"]) or "vehicle"}_{rep["date"]}.csv'
     return Response("﻿" + buf.getvalue(), mimetype="text/csv",   # ﻿ so Excel reads it as UTF-8
                     headers={"Content-Disposition": f"attachment; filename={name}"})
@@ -791,6 +884,149 @@ def report_gpx():
     name = f'route_{secure_filename(device) or "vehicle"}_{day.isoformat()}.gpx'
     return Response("\n".join(lines), mimetype="application/gpx+xml",
                     headers={"Content-Disposition": f"attachment; filename={name}"})
+
+
+# ---------------------------------------------------------------- dashboard, clients, monthly report
+@app.route("/dashboard")
+def dashboard():
+    return render_template("dashboard.html", page="dashboard")
+
+
+@app.get("/api/dashboard")
+def dashboard_json():
+    now = now_local()
+    today = now.date()
+    start, end = day_bounds(today)
+    vehicles = live_vehicles(now)
+    with db() as conn:
+        events = [{"id": f"p{e['id']}", "t": e["recorded_at"], "kind": e["source"], "device": e["device"], "text": e["label"]}
+                  for e in conn.execute("SELECT * FROM points WHERE recorded_at >= ? AND recorded_at < ? "
+                                        "AND source IN ('start', 'visit', 'end')", (iso(start), iso(end)))]
+        visits, reached = sum(e["kind"] == "visit" for e in events), set()
+        for v in vehicles:
+            v.pop("today_route")
+            v["trust"] = None
+            if conn.execute("SELECT 1 FROM trips WHERE device = ? AND started_at >= ?", (v["device"], iso(start))).fetchone():
+                v["trust"] = day_trust(conn, v["device"], today)
+            for c in day_clients(conn, v["device"], today):
+                reached.add(c["client"])
+                events.append({"id": f"c{v['device']}{c['client']}{c['arrive']}", "t": c["arrive"], "kind": "client",
+                               "device": v["device"], "text": f"Arrived at {c['client']}"})
+        days = []
+        for back in range(13, -1, -1):
+            day = today - timedelta(days=back)
+            km = sum(day_summary(conn, v["device"], day)["distance_km"] for v in vehicles)
+            days.append({"day": day.isoformat(), "km": round(km, 2)})
+        clients = conn.execute("SELECT COUNT(*) FROM clients").fetchone()[0]
+    return jsonify({"now": iso(now), "vehicles": vehicles, "days": days, "visits": visits,
+                    "clients": clients, "clients_reached": len(reached),
+                    "events": sorted(events, key=lambda e: e["t"], reverse=True)[:20]})
+
+
+@app.route("/clients")
+def clients_page():
+    return render_template("clients.html", page="clients")
+
+
+@app.get("/api/clients")
+def list_clients():
+    """Every client with its last automatic visit in the past 30 days."""
+    with db() as conn:
+        rows = {c["name"]: {**dict(c), "last": None} for c in conn.execute("SELECT * FROM clients ORDER BY name")}
+        today = now_local().date()
+        since = iso(day_bounds(today - timedelta(days=30))[0])
+        for d in conn.execute("SELECT DISTINCT device, substr(recorded_at, 1, 10) AS day FROM locations "
+                              "WHERE recorded_at >= ?", (since,)).fetchall() if rows else []:
+            for v in day_clients(conn, d["device"], date.fromisoformat(d["day"])):
+                c = rows[v["client"]]
+                if not c["last"] or v["arrive"] > c["last"]["arrive"]:
+                    c["last"] = {**v, "device": d["device"]}
+    return jsonify(list(rows.values()))
+
+
+@app.post("/api/clients")
+def add_client():
+    data = request_data()
+    name = " ".join(str(data.get("name") or "").split())[:60]
+    lat, lon, radius = num(data.get("lat")), num(data.get("lon")), num(data.get("radius_m") or 150)
+    if not name or not valid_latlon(lat, lon) or not radius or not 30 <= radius <= 2000:
+        return jsonify({"error": "a name, a place on the map and a radius of 30 to 2000 m are needed"}), 400
+    try:
+        with db() as conn:
+            cur = conn.execute("INSERT INTO clients (name, lat, lon, radius_m) VALUES (?, ?, ?, ?)", (name, lat, lon, radius))
+    except sqlite3.IntegrityError:
+        return jsonify({"error": "a client with this name already exists"}), 409
+    return jsonify({"id": cur.lastrowid}), 201
+
+
+@app.delete("/api/clients/<int:client_id>")
+def delete_client(client_id):
+    with db() as conn:
+        if not conn.execute("DELETE FROM clients WHERE id = ?", (client_id,)).rowcount:
+            abort(404)
+    return "", 204
+
+
+@app.route("/monthly")
+def monthly():
+    return render_template("monthly.html", page="monthly", month=now_local().strftime("%Y-%m"))
+
+
+def build_month(month):
+    """Km and fuel money per vehicle, split by how far each day can be trusted."""
+    try:
+        first = date.fromisoformat(month + "-01")
+    except ValueError:
+        abort(400)
+    start, end = day_bounds(first)[0], day_bounds((first + timedelta(days=32)).replace(day=1))[0]
+    out = {}
+    with db() as conn:
+        rates = {r["device"]: r["rate"] for r in conn.execute("SELECT * FROM fuel_rates")}
+        for r in conn.execute("SELECT DISTINCT device, substr(recorded_at, 1, 10) AS day FROM locations "
+                              "WHERE recorded_at >= ? AND recorded_at < ? ORDER BY device, day", (iso(start), iso(end))).fetchall():
+            day = date.fromisoformat(r["day"])
+            km = day_summary(conn, r["device"], day)["distance_km"]
+            v = out.setdefault(r["device"], {"device": r["device"], "days": 0, "km": 0.0, "verified": 0.0, "unclear": 0.0,
+                                             "suspicious": 0.0, "client_visits": 0, "rate": rates.get(r["device"])})
+            v["days"] += 1
+            v["km"] += km
+            v[day_trust(conn, r["device"], day)["verdict"]] += km
+            v["client_visits"] += len(day_clients(conn, r["device"], day))
+    for v in out.values():
+        for key in ("km", "verified", "unclear", "suspicious"):
+            v[key] = round(v[key], 2)
+        v["amount"] = round(v["km"] * v["rate"], 2) if v["rate"] else None
+    return list(out.values())
+
+
+@app.get("/api/monthly")
+def monthly_json():
+    return jsonify(build_month(request.args.get("month", "")))
+
+
+@app.get("/api/monthly.csv")
+def monthly_csv():
+    month = request.args.get("month", "")
+    rows = build_month(month)
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["Vehicle", "Days", "Km", "Km verified", "Km unclear", "Km suspicious", "Client visits", "Rate per km", "Amount"])
+    for v in rows:
+        w.writerow([csv_text(v["device"])] + [v[k] for k in ("days", "km", "verified", "unclear", "suspicious",
+                                                            "client_visits", "rate", "amount")])
+    return Response("\ufeff" + buf.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": f"attachment; filename=monthly_{month}.csv"})
+
+
+@app.post("/api/rate")
+def set_rate():
+    data = request_data()
+    rate = num(data.get("rate"))
+    if rate is None or not 0 <= rate <= 1000:
+        return jsonify({"error": "the rate must be between 0 and 1000 per km"}), 400
+    with db() as conn:
+        conn.execute("INSERT OR REPLACE INTO fuel_rates VALUES (?, ?)", (clean_device(data.get("device")), rate))
+    return "", 204
 
 
 # ---------------------------------------------------------------- photo geotag API

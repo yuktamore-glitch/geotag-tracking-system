@@ -1,0 +1,4985 @@
+{
+ "n_per_cell": 200,
+ "n_dev": 100,
+ "average_cut": 0.76,
+ "loss": [
+  0.0,
+  0.2,
+  0.4,
+  0.6
+ ],
+ "rates": {
+  "interval": {
+   "honest": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.59,
+     "verified": 0.41,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_glitchy": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.67,
+     "verified": 0.33,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_no_speed": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.9,
+     "verified": 0.1,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "constant_mock": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "teleport": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.99,
+     "unclear": 0.01,
+     "verified": 0.0,
+     "ci": [
+      0.9643,
+      0.9973
+     ]
+    }
+   },
+   "replay": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "old_photo": {
+    "0.0": {
+     "suspicious": 0.96,
+     "unclear": 0.04,
+     "verified": 0.0,
+     "ci": [
+      0.9231,
+      0.9796
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.915,
+     "unclear": 0.085,
+     "verified": 0.0,
+     "ci": [
+      0.8681,
+      0.9463
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.96,
+     "unclear": 0.04,
+     "verified": 0.0,
+     "ci": [
+      0.9231,
+      0.9796
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.885,
+     "unclear": 0.115,
+     "verified": 0.0,
+     "ci": [
+      0.8334,
+      0.9221
+     ]
+    }
+   },
+   "remote_visit": {
+    "0.0": {
+     "suspicious": 0.86,
+     "unclear": 0.14,
+     "verified": 0.0,
+     "ci": [
+      0.8051,
+      0.9013
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.76,
+     "unclear": 0.235,
+     "verified": 0.005,
+     "ci": [
+      0.6963,
+      0.8139
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.54,
+     "unclear": 0.46,
+     "verified": 0.0,
+     "ci": [
+      0.4708,
+      0.6077
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.42,
+     "unclear": 0.58,
+     "verified": 0.0,
+     "ci": [
+      0.3537,
+      0.4893
+     ]
+    }
+   },
+   "phone_off": {
+    "0.0": {
+     "suspicious": 0.005,
+     "unclear": 0.995,
+     "verified": 0.0,
+     "ci": [
+      0.0009,
+      0.0278
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "adaptive_replay": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.855,
+     "verified": 0.145,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   }
+  },
+  "no_discount": {
+   "honest": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 0.005,
+     "verified": 0.995,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_glitchy": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.015,
+     "verified": 0.985,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 0.02,
+     "verified": 0.98,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_no_speed": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 0.02,
+     "verified": 0.98,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "constant_mock": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "teleport": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.99,
+     "unclear": 0.01,
+     "verified": 0.0,
+     "ci": [
+      0.9643,
+      0.9973
+     ]
+    }
+   },
+   "replay": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "old_photo": {
+    "0.0": {
+     "suspicious": 0.96,
+     "unclear": 0.04,
+     "verified": 0.0,
+     "ci": [
+      0.9231,
+      0.9796
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.915,
+     "unclear": 0.085,
+     "verified": 0.0,
+     "ci": [
+      0.8681,
+      0.9463
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.96,
+     "unclear": 0.04,
+     "verified": 0.0,
+     "ci": [
+      0.9231,
+      0.9796
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.885,
+     "unclear": 0.115,
+     "verified": 0.0,
+     "ci": [
+      0.8334,
+      0.9221
+     ]
+    }
+   },
+   "remote_visit": {
+    "0.0": {
+     "suspicious": 0.86,
+     "unclear": 0.14,
+     "verified": 0.0,
+     "ci": [
+      0.8051,
+      0.9013
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.76,
+     "unclear": 0.07,
+     "verified": 0.17,
+     "ci": [
+      0.6963,
+      0.8139
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.54,
+     "unclear": 0.075,
+     "verified": 0.385,
+     "ci": [
+      0.4708,
+      0.6077
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.42,
+     "unclear": 0.06,
+     "verified": 0.52,
+     "ci": [
+      0.3537,
+      0.4893
+     ]
+    }
+   },
+   "phone_off": {
+    "0.0": {
+     "suspicious": 0.005,
+     "unclear": 0.0,
+     "verified": 0.995,
+     "ci": [
+      0.0009,
+      0.0278
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 0.005,
+     "verified": 0.995,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 0.005,
+     "verified": 0.995,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "adaptive_replay": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   }
+  },
+  "any_warning": {
+   "honest": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "honest_glitchy": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.99,
+     "unclear": 0.0,
+     "verified": 0.01,
+     "ci": [
+      0.9643,
+      0.9973
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "honest_no_speed": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.995,
+     "unclear": 0.0,
+     "verified": 0.005,
+     "ci": [
+      0.9722,
+      0.9991
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.995,
+     "unclear": 0.0,
+     "verified": 0.005,
+     "ci": [
+      0.9722,
+      0.9991
+     ]
+    }
+   },
+   "constant_mock": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "teleport": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "replay": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "old_photo": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "remote_visit": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.995,
+     "unclear": 0.0,
+     "verified": 0.005,
+     "ci": [
+      0.9722,
+      0.9991
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.995,
+     "unclear": 0.0,
+     "verified": 0.005,
+     "ci": [
+      0.9722,
+      0.9991
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.975,
+     "unclear": 0.0,
+     "verified": 0.025,
+     "ci": [
+      0.9428,
+      0.9893
+     ]
+    }
+   },
+   "phone_off": {
+    "0.0": {
+     "suspicious": 0.995,
+     "unclear": 0.0,
+     "verified": 0.005,
+     "ci": [
+      0.9722,
+      0.9991
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.99,
+     "unclear": 0.0,
+     "verified": 0.01,
+     "ci": [
+      0.9643,
+      0.9973
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.985,
+     "unclear": 0.0,
+     "verified": 0.015,
+     "ci": [
+      0.9568,
+      0.9949
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.945,
+     "unclear": 0.0,
+     "verified": 0.055,
+     "ci": [
+      0.9042,
+      0.969
+     ]
+    }
+   },
+   "adaptive_replay": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.985,
+     "unclear": 0.0,
+     "verified": 0.015,
+     "ci": [
+      0.9568,
+      0.9949
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   }
+  },
+  "any_failed_check": {
+   "honest": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_glitchy": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.015,
+     "unclear": 0.0,
+     "verified": 0.985,
+     "ci": [
+      0.0051,
+      0.0432
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.02,
+     "unclear": 0.0,
+     "verified": 0.98,
+     "ci": [
+      0.0078,
+      0.0503
+     ]
+    }
+   },
+   "honest_no_speed": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "constant_mock": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "teleport": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.99,
+     "unclear": 0.0,
+     "verified": 0.01,
+     "ci": [
+      0.9643,
+      0.9973
+     ]
+    }
+   },
+   "replay": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "old_photo": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "remote_visit": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.83,
+     "unclear": 0.0,
+     "verified": 0.17,
+     "ci": [
+      0.7718,
+      0.8757
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.615,
+     "unclear": 0.0,
+     "verified": 0.385,
+     "ci": [
+      0.546,
+      0.6797
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.48,
+     "unclear": 0.0,
+     "verified": 0.52,
+     "ci": [
+      0.4118,
+      0.549
+     ]
+    }
+   },
+   "phone_off": {
+    "0.0": {
+     "suspicious": 0.005,
+     "unclear": 0.0,
+     "verified": 0.995,
+     "ci": [
+      0.0009,
+      0.0278
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "adaptive_replay": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   }
+  },
+  "average_score": {
+   "honest": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.105,
+     "unclear": 0.0,
+     "verified": 0.895,
+     "ci": [
+      0.0697,
+      0.1552
+     ]
+    }
+   },
+   "honest_glitchy": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.005,
+     "unclear": 0.0,
+     "verified": 0.995,
+     "ci": [
+      0.0009,
+      0.0278
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.005,
+     "unclear": 0.0,
+     "verified": 0.995,
+     "ci": [
+      0.0009,
+      0.0278
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.14,
+     "unclear": 0.0,
+     "verified": 0.86,
+     "ci": [
+      0.0987,
+      0.1949
+     ]
+    }
+   },
+   "honest_no_speed": {
+    "0.0": {
+     "suspicious": 0.425,
+     "unclear": 0.0,
+     "verified": 0.575,
+     "ci": [
+      0.3585,
+      0.4943
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.53,
+     "unclear": 0.0,
+     "verified": 0.47,
+     "ci": [
+      0.4609,
+      0.598
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.51,
+     "unclear": 0.0,
+     "verified": 0.49,
+     "ci": [
+      0.4412,
+      0.5784
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.585,
+     "unclear": 0.0,
+     "verified": 0.415,
+     "ci": [
+      0.5157,
+      0.6511
+     ]
+    }
+   },
+   "constant_mock": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "teleport": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "replay": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "old_photo": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.01,
+     "unclear": 0.0,
+     "verified": 0.99,
+     "ci": [
+      0.0027,
+      0.0357
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.205,
+     "unclear": 0.0,
+     "verified": 0.795,
+     "ci": [
+      0.1549,
+      0.2663
+     ]
+    }
+   },
+   "remote_visit": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.83,
+     "unclear": 0.0,
+     "verified": 0.17,
+     "ci": [
+      0.7718,
+      0.8757
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.615,
+     "unclear": 0.0,
+     "verified": 0.385,
+     "ci": [
+      0.546,
+      0.6797
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.605,
+     "unclear": 0.0,
+     "verified": 0.395,
+     "ci": [
+      0.5359,
+      0.6702
+     ]
+    }
+   },
+   "phone_off": {
+    "0.0": {
+     "suspicious": 0.005,
+     "unclear": 0.0,
+     "verified": 0.995,
+     "ci": [
+      0.0009,
+      0.0278
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.065,
+     "unclear": 0.0,
+     "verified": 0.935,
+     "ci": [
+      0.0384,
+      0.108
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.29,
+     "unclear": 0.0,
+     "verified": 0.71,
+     "ci": [
+      0.2315,
+      0.3564
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.565,
+     "unclear": 0.0,
+     "verified": 0.435,
+     "ci": [
+      0.4957,
+      0.6318
+     ]
+    }
+   },
+   "adaptive_replay": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.22,
+     "unclear": 0.0,
+     "verified": 0.78,
+     "ci": [
+      0.1682,
+      0.2824
+     ]
+    }
+   }
+  },
+  "classifier": {
+   "honest": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.02,
+     "unclear": 0.0,
+     "verified": 0.98,
+     "ci": [
+      0.0078,
+      0.0503
+     ]
+    }
+   },
+   "honest_glitchy": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.005,
+     "unclear": 0.0,
+     "verified": 0.995,
+     "ci": [
+      0.0009,
+      0.0278
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.01,
+     "unclear": 0.0,
+     "verified": 0.99,
+     "ci": [
+      0.0027,
+      0.0357
+     ]
+    }
+   },
+   "honest_no_speed": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.005,
+     "unclear": 0.0,
+     "verified": 0.995,
+     "ci": [
+      0.0009,
+      0.0278
+     ]
+    }
+   },
+   "constant_mock": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "teleport": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "replay": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "old_photo": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "remote_visit": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.83,
+     "unclear": 0.0,
+     "verified": 0.17,
+     "ci": [
+      0.7718,
+      0.8757
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.615,
+     "unclear": 0.0,
+     "verified": 0.385,
+     "ci": [
+      0.546,
+      0.6797
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.48,
+     "unclear": 0.0,
+     "verified": 0.52,
+     "ci": [
+      0.4118,
+      0.549
+     ]
+    }
+   },
+   "phone_off": {
+    "0.0": {
+     "suspicious": 0.005,
+     "unclear": 0.0,
+     "verified": 0.995,
+     "ci": [
+      0.0009,
+      0.0278
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.005,
+     "unclear": 0.0,
+     "verified": 0.995,
+     "ci": [
+      0.0009,
+      0.0278
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.01,
+     "unclear": 0.0,
+     "verified": 0.99,
+     "ci": [
+      0.0027,
+      0.0357
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.02,
+     "unclear": 0.0,
+     "verified": 0.98,
+     "ci": [
+      0.0078,
+      0.0503
+     ]
+    }
+   },
+   "adaptive_replay": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.005,
+     "unclear": 0.0,
+     "verified": 0.995,
+     "ci": [
+      0.0009,
+      0.0278
+     ]
+    }
+   }
+  },
+  "without_speed": {
+   "honest": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.845,
+     "verified": 0.155,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_glitchy": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.005,
+     "unclear": 0.88,
+     "verified": 0.115,
+     "ci": [
+      0.0009,
+      0.0278
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.01,
+     "unclear": 0.99,
+     "verified": 0.0,
+     "ci": [
+      0.0027,
+      0.0357
+     ]
+    }
+   },
+   "honest_no_speed": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.9,
+     "verified": 0.1,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "constant_mock": {
+    "0.0": {
+     "suspicious": 0.52,
+     "unclear": 0.48,
+     "verified": 0.0,
+     "ci": [
+      0.451,
+      0.5882
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.49,
+     "unclear": 0.51,
+     "verified": 0.0,
+     "ci": [
+      0.4216,
+      0.5588
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.465,
+     "unclear": 0.535,
+     "verified": 0.0,
+     "ci": [
+      0.3972,
+      0.5341
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.485,
+     "unclear": 0.515,
+     "verified": 0.0,
+     "ci": [
+      0.4167,
+      0.5539
+     ]
+    }
+   },
+   "teleport": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.99,
+     "unclear": 0.01,
+     "verified": 0.0,
+     "ci": [
+      0.9643,
+      0.9973
+     ]
+    }
+   },
+   "replay": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "old_photo": {
+    "0.0": {
+     "suspicious": 0.965,
+     "unclear": 0.035,
+     "verified": 0.0,
+     "ci": [
+      0.9295,
+      0.9829
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.945,
+     "unclear": 0.055,
+     "verified": 0.0,
+     "ci": [
+      0.9042,
+      0.969
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.98,
+     "unclear": 0.02,
+     "verified": 0.0,
+     "ci": [
+      0.9497,
+      0.9922
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.915,
+     "unclear": 0.085,
+     "verified": 0.0,
+     "ci": [
+      0.8681,
+      0.9463
+     ]
+    }
+   },
+   "remote_visit": {
+    "0.0": {
+     "suspicious": 0.92,
+     "unclear": 0.08,
+     "verified": 0.0,
+     "ci": [
+      0.874,
+      0.9502
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.775,
+     "unclear": 0.225,
+     "verified": 0.0,
+     "ci": [
+      0.7123,
+      0.8274
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.575,
+     "unclear": 0.425,
+     "verified": 0.0,
+     "ci": [
+      0.5057,
+      0.6415
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.435,
+     "unclear": 0.565,
+     "verified": 0.0,
+     "ci": [
+      0.3682,
+      0.5043
+     ]
+    }
+   },
+   "phone_off": {
+    "0.0": {
+     "suspicious": 0.005,
+     "unclear": 0.995,
+     "verified": 0.0,
+     "ci": [
+      0.0009,
+      0.0278
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "adaptive_replay": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   }
+  },
+  "without_texture": {
+   "honest": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.705,
+     "verified": 0.295,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_glitchy": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.005,
+     "unclear": 0.765,
+     "verified": 0.23,
+     "ci": [
+      0.0009,
+      0.0278
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_no_speed": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.425,
+     "verified": 0.575,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "constant_mock": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "teleport": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.99,
+     "unclear": 0.01,
+     "verified": 0.0,
+     "ci": [
+      0.9643,
+      0.9973
+     ]
+    }
+   },
+   "replay": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "old_photo": {
+    "0.0": {
+     "suspicious": 0.96,
+     "unclear": 0.04,
+     "verified": 0.0,
+     "ci": [
+      0.9231,
+      0.9796
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.92,
+     "unclear": 0.08,
+     "verified": 0.0,
+     "ci": [
+      0.874,
+      0.9502
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.97,
+     "unclear": 0.03,
+     "verified": 0.0,
+     "ci": [
+      0.9361,
+      0.9862
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.905,
+     "unclear": 0.095,
+     "verified": 0.0,
+     "ci": [
+      0.8564,
+      0.9383
+     ]
+    }
+   },
+   "remote_visit": {
+    "0.0": {
+     "suspicious": 0.89,
+     "unclear": 0.11,
+     "verified": 0.0,
+     "ci": [
+      0.8391,
+      0.9262
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.765,
+     "unclear": 0.235,
+     "verified": 0.0,
+     "ci": [
+      0.7016,
+      0.8184
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.565,
+     "unclear": 0.435,
+     "verified": 0.0,
+     "ci": [
+      0.4957,
+      0.6318
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.43,
+     "unclear": 0.57,
+     "verified": 0.0,
+     "ci": [
+      0.3633,
+      0.4993
+     ]
+    }
+   },
+   "phone_off": {
+    "0.0": {
+     "suspicious": 0.005,
+     "unclear": 0.995,
+     "verified": 0.0,
+     "ci": [
+      0.0009,
+      0.0278
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "adaptive_replay": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   }
+  },
+  "without_teleport": {
+   "honest": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.705,
+     "verified": 0.295,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_glitchy": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.765,
+     "verified": 0.235,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_no_speed": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.425,
+     "verified": 0.575,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "constant_mock": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "teleport": {
+    "0.0": {
+     "suspicious": 0.93,
+     "unclear": 0.07,
+     "verified": 0.0,
+     "ci": [
+      0.8859,
+      0.9578
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.65,
+     "unclear": 0.35,
+     "verified": 0.0,
+     "ci": [
+      0.5816,
+      0.7127
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.555,
+     "unclear": 0.445,
+     "verified": 0.0,
+     "ci": [
+      0.4857,
+      0.6222
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.54,
+     "unclear": 0.46,
+     "verified": 0.0,
+     "ci": [
+      0.4708,
+      0.6077
+     ]
+    }
+   },
+   "replay": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "old_photo": {
+    "0.0": {
+     "suspicious": 0.96,
+     "unclear": 0.04,
+     "verified": 0.0,
+     "ci": [
+      0.9231,
+      0.9796
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.92,
+     "unclear": 0.08,
+     "verified": 0.0,
+     "ci": [
+      0.874,
+      0.9502
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.97,
+     "unclear": 0.03,
+     "verified": 0.0,
+     "ci": [
+      0.9361,
+      0.9862
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.905,
+     "unclear": 0.095,
+     "verified": 0.0,
+     "ci": [
+      0.8564,
+      0.9383
+     ]
+    }
+   },
+   "remote_visit": {
+    "0.0": {
+     "suspicious": 0.89,
+     "unclear": 0.11,
+     "verified": 0.0,
+     "ci": [
+      0.8391,
+      0.9262
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.765,
+     "unclear": 0.235,
+     "verified": 0.0,
+     "ci": [
+      0.7016,
+      0.8184
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.565,
+     "unclear": 0.435,
+     "verified": 0.0,
+     "ci": [
+      0.4957,
+      0.6318
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.43,
+     "unclear": 0.57,
+     "verified": 0.0,
+     "ci": [
+      0.3633,
+      0.4993
+     ]
+    }
+   },
+   "phone_off": {
+    "0.0": {
+     "suspicious": 0.005,
+     "unclear": 0.995,
+     "verified": 0.0,
+     "ci": [
+      0.0009,
+      0.0278
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "adaptive_replay": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   }
+  },
+  "without_gaps": {
+   "honest": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.59,
+     "verified": 0.41,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_glitchy": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.67,
+     "verified": 0.33,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_no_speed": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.9,
+     "verified": 0.1,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "constant_mock": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "teleport": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.99,
+     "unclear": 0.01,
+     "verified": 0.0,
+     "ci": [
+      0.9643,
+      0.9973
+     ]
+    }
+   },
+   "replay": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "old_photo": {
+    "0.0": {
+     "suspicious": 0.96,
+     "unclear": 0.04,
+     "verified": 0.0,
+     "ci": [
+      0.9231,
+      0.9796
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.915,
+     "unclear": 0.085,
+     "verified": 0.0,
+     "ci": [
+      0.8681,
+      0.9463
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.96,
+     "unclear": 0.04,
+     "verified": 0.0,
+     "ci": [
+      0.9231,
+      0.9796
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.885,
+     "unclear": 0.115,
+     "verified": 0.0,
+     "ci": [
+      0.8334,
+      0.9221
+     ]
+    }
+   },
+   "remote_visit": {
+    "0.0": {
+     "suspicious": 0.86,
+     "unclear": 0.14,
+     "verified": 0.0,
+     "ci": [
+      0.8051,
+      0.9013
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.76,
+     "unclear": 0.235,
+     "verified": 0.005,
+     "ci": [
+      0.6963,
+      0.8139
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.54,
+     "unclear": 0.46,
+     "verified": 0.0,
+     "ci": [
+      0.4708,
+      0.6077
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.42,
+     "unclear": 0.58,
+     "verified": 0.0,
+     "ci": [
+      0.3537,
+      0.4893
+     ]
+    }
+   },
+   "phone_off": {
+    "0.0": {
+     "suspicious": 0.005,
+     "unclear": 0.995,
+     "verified": 0.0,
+     "ci": [
+      0.0009,
+      0.0278
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "adaptive_replay": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.855,
+     "verified": 0.145,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   }
+  },
+  "without_photos": {
+   "honest": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.835,
+     "verified": 0.165,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_glitchy": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.89,
+     "verified": 0.11,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.01,
+     "unclear": 0.99,
+     "verified": 0.0,
+     "ci": [
+      0.0027,
+      0.0357
+     ]
+    }
+   },
+   "honest_no_speed": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "constant_mock": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "teleport": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.96,
+     "unclear": 0.04,
+     "verified": 0.0,
+     "ci": [
+      0.9231,
+      0.9796
+     ]
+    }
+   },
+   "replay": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "old_photo": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.865,
+     "verified": 0.135,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "remote_visit": {
+    "0.0": {
+     "suspicious": 0.86,
+     "unclear": 0.14,
+     "verified": 0.0,
+     "ci": [
+      0.8051,
+      0.9013
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.76,
+     "unclear": 0.235,
+     "verified": 0.005,
+     "ci": [
+      0.6963,
+      0.8139
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.54,
+     "unclear": 0.46,
+     "verified": 0.0,
+     "ci": [
+      0.4708,
+      0.6077
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.42,
+     "unclear": 0.58,
+     "verified": 0.0,
+     "ci": [
+      0.3537,
+      0.4893
+     ]
+    }
+   },
+   "phone_off": {
+    "0.0": {
+     "suspicious": 0.005,
+     "unclear": 0.995,
+     "verified": 0.0,
+     "ci": [
+      0.0009,
+      0.0278
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "adaptive_replay": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.855,
+     "verified": 0.145,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   }
+  },
+  "without_visits": {
+   "honest": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.78,
+     "verified": 0.22,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_glitchy": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.005,
+     "unclear": 0.79,
+     "verified": 0.205,
+     "ci": [
+      0.0009,
+      0.0278
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_no_speed": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.425,
+     "verified": 0.575,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "constant_mock": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "teleport": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.99,
+     "unclear": 0.01,
+     "verified": 0.0,
+     "ci": [
+      0.9643,
+      0.9973
+     ]
+    }
+   },
+   "replay": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "old_photo": {
+    "0.0": {
+     "suspicious": 0.965,
+     "unclear": 0.035,
+     "verified": 0.0,
+     "ci": [
+      0.9295,
+      0.9829
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.94,
+     "unclear": 0.06,
+     "verified": 0.0,
+     "ci": [
+      0.8981,
+      0.9653
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.975,
+     "unclear": 0.025,
+     "verified": 0.0,
+     "ci": [
+      0.9428,
+      0.9893
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.905,
+     "unclear": 0.095,
+     "verified": 0.0,
+     "ci": [
+      0.8564,
+      0.9383
+     ]
+    }
+   },
+   "remote_visit": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "phone_off": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "adaptive_replay": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   }
+  },
+  "without_replay": {
+   "honest": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.705,
+     "verified": 0.295,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_glitchy": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.005,
+     "unclear": 0.765,
+     "verified": 0.23,
+     "ci": [
+      0.0009,
+      0.0278
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_no_speed": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.425,
+     "verified": 0.575,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "constant_mock": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "teleport": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.99,
+     "unclear": 0.01,
+     "verified": 0.0,
+     "ci": [
+      0.9643,
+      0.9973
+     ]
+    }
+   },
+   "replay": {
+    "0.0": {
+     "suspicious": 0.555,
+     "unclear": 0.0,
+     "verified": 0.445,
+     "ci": [
+      0.4857,
+      0.6222
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.49,
+     "unclear": 0.51,
+     "verified": 0.0,
+     "ci": [
+      0.4216,
+      0.5588
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.445,
+     "unclear": 0.555,
+     "verified": 0.0,
+     "ci": [
+      0.3778,
+      0.5143
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.495,
+     "unclear": 0.505,
+     "verified": 0.0,
+     "ci": [
+      0.4265,
+      0.5637
+     ]
+    }
+   },
+   "old_photo": {
+    "0.0": {
+     "suspicious": 0.96,
+     "unclear": 0.04,
+     "verified": 0.0,
+     "ci": [
+      0.9231,
+      0.9796
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.92,
+     "unclear": 0.08,
+     "verified": 0.0,
+     "ci": [
+      0.874,
+      0.9502
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.97,
+     "unclear": 0.03,
+     "verified": 0.0,
+     "ci": [
+      0.9361,
+      0.9862
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.905,
+     "unclear": 0.095,
+     "verified": 0.0,
+     "ci": [
+      0.8564,
+      0.9383
+     ]
+    }
+   },
+   "remote_visit": {
+    "0.0": {
+     "suspicious": 0.89,
+     "unclear": 0.11,
+     "verified": 0.0,
+     "ci": [
+      0.8391,
+      0.9262
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.765,
+     "unclear": 0.235,
+     "verified": 0.0,
+     "ci": [
+      0.7016,
+      0.8184
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.565,
+     "unclear": 0.435,
+     "verified": 0.0,
+     "ci": [
+      0.4957,
+      0.6318
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.43,
+     "unclear": 0.57,
+     "verified": 0.0,
+     "ci": [
+      0.3633,
+      0.4993
+     ]
+    }
+   },
+   "phone_off": {
+    "0.0": {
+     "suspicious": 0.005,
+     "unclear": 0.995,
+     "verified": 0.0,
+     "ci": [
+      0.0009,
+      0.0278
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "adaptive_replay": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   }
+  }
+ },
+ "width": {
+  "0.0": 0.18464000000000005,
+  "0.2": 0.42319,
+  "0.4": 0.5858,
+  "0.6": 0.749105
+ }
+}

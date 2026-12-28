@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Monthly report · Geotag Tracking</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% include '_nav.html' %}
+  <main class="page">
+    <header class="row"><h1>Monthly km and fuel</h1>
+      <span class="row"><input id="month" type="month" value="{{ month }}" aria-label="Month"><a id="csv" class="btn" href="#">Download CSV</a></span></header>
+    <p class="sub">Km are split by the trust result of each day. “Unclear” means evidence is missing, not that anyone cheated.</p>
+    <section class="table-wrap"><table class="staff" id="table" data-admin="{{ 1 if user.role == 'admin' else '' }}"></table></section>
+    <p id="status" role="status"></p>
+  </main>
+  <script src="{{ url_for('static', filename='common.js') }}"></script>
+  <script src="{{ url_for('static', filename='monthly.js') }}"></script>
+</body>
+</html>

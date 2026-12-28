@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Clients · Geotag Tracking</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% include '_nav.html' %}
+  <div class="layout">
+    <aside id="panel">
+      <header><h1>Clients</h1><p class="sub">Arrive and leave times are found from GPS when a vehicle stays inside the circle for 2 minutes.</p></header>
+      <section>
+        <h2>Add a client</h2>
+        <form id="add">
+          <label for="name">Name</label><input id="name" maxlength="60" required>
+          <label for="radius">Circle radius (m)</label><input id="radius" type="number" min="30" max="2000" value="150" required>
+          <p class="hint" id="place">Click the map to choose the place.</p>
+          <button type="submit">Add client</button>
+        </form>
+        <p id="status" role="status"></p>
+      </section>
+      <section><h2>All clients</h2><div id="list"></div></section>
+    </aside>
+    <main id="map"></main>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="{{ url_for('static', filename='common.js') }}"></script>
+  <script src="{{ url_for('static', filename='clients.js') }}"></script>
+</body>
+</html>
