@@ -65,6 +65,7 @@ function onFix(pos) {
   const due = !state.lastSent || p.ts - state.lastSent.ts >= SEND_EVERY_MS || distM(state.lastSent, p) >= SEND_AFTER_M;
   if (due) {
     state.lastSent = p;
+    Object.assign(p, Motion.take());
     state.queue.push(p);
     saveQueue();
     flush();
@@ -73,6 +74,7 @@ function onFix(pos) {
 
 function startWatching() {
   if (state.watchId != null) return;
+  Motion.take();      // forget what happened before the day started
   state.watchId = navigator.geolocation.watchPosition(onFix,
     (e) => msg("GPS problem: " + e.message + ". Turn on location for this site.", true),
     { enableHighAccuracy: true, maximumAge: 0, timeout: 60000 });

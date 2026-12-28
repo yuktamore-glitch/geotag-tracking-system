@@ -73,9 +73,9 @@ def lose_signal(rng, n, share):
     return keep
 
 
-def make_day(kind, loss, seed):
+def make_day(kind, loss, seed, path=true_day):
     rng = np.random.default_rng([seed, LOSS.index(loss), (HONEST + ATTACKS).index(kind)])
-    xy, stops, geo = true_day(rng)
+    xy, stops, geo = path(rng)
     history, exif = set(), rng.random() < 0.5          # many browsers strip a photo's GPS tag
     # every worker has an earlier real day on the same roads
     old, old_acc, old_v = observe(rng, xy)
@@ -126,6 +126,7 @@ def judge(job):
     pts, visits, history, start, end = make_day(kind, loss, seed)
     out = {}
     clean, ev = trust.evidence(pts, visits, history)
+    ev.pop("motion")                    # added later and studied separately in motion_study.py
     time_cov = trust.coverage(clean, start, end)
     cov = min(time_cov, trust.witnessed(clean, visits))
     a = trust.fuse(ev, cov)
@@ -140,7 +141,7 @@ def judge(job):
     average = sum(parts) / len(parts)
     # any failed check, silence ignored, but no way to say "unclear"
     out["any_failed_check"] = "suspicious" if bad else "verified"
-    for name in trust.CHECKS:
+    for name in ev:
         out["without_" + name] = trust.fuse(ev, cov, skip={name})["verdict"]
     return kind, loss, out, a["high"] - a["low"], average, [x for r in ev.values() for x in ((r[1], 0.0) if r else (0.0, 1.0))] + [time_cov]
 

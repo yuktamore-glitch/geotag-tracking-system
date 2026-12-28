@@ -163,6 +163,10 @@ def init_db():
         for table in ("trips", "locations", "points"):   # which login recorded the row (NULL = before accounts)
             if "user_id" not in {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN user_id INTEGER REFERENCES users(id)")
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(locations)")}
+        for col in ("shake", "turn_a", "turn_b"):   # motion-sensor summary since the previous point (static/motion.js)
+            if col not in cols:
+                conn.execute(f"ALTER TABLE locations ADD COLUMN {col} REAL")
         if conn.execute("PRAGMA user_version").fetchone()[0] < 1:
             attach_stray_points(conn)
             conn.execute("PRAGMA user_version = 1")
@@ -596,9 +600,10 @@ def save_location(conn, user, p):
     trip_id = trip["id"] if trip else None
     conn.execute(
         "INSERT INTO locations (device, trip_id, lat, lon, accuracy, speed, heading, altitude, battery, "
-        "recorded_at, received_at, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "recorded_at, received_at, user_id, shake, turn_a, turn_b) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (user["device"], trip_id, lat, lon, num(p.get("accuracy")), num(p.get("speed")), num(p.get("heading")),
-         num(p.get("altitude")), num(p.get("battery")), iso(t), iso(now_local()), user["id"]))
+         num(p.get("altitude")), num(p.get("battery")), iso(t), iso(now_local()), user["id"],
+         num(p.get("shake")), num(p.get("turn_a")), num(p.get("turn_b"))))
     return True, trip_id
 
 
@@ -703,7 +708,7 @@ def day_trust(conn, device, day):
         "SELECT started_at, ended_at FROM trips WHERE device = ? AND started_at >= ? AND started_at < ?",
         (device, iso(start), iso(end)))]
     running = any(e == now for _, e in trips)
-    signature = "/".join(["1", day_signature(conn, "locations", device, day), day_signature(conn, "points", device, day),
+    signature = "/".join(["2", day_signature(conn, "locations", device, day), day_signature(conn, "points", device, day),
                           str([iso(e) for _, e in trips if e != now]), now.strftime("%H:%M")[:-1] if running else ""])
 
     def calculate():

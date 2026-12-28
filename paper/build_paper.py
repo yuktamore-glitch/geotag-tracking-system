@@ -16,6 +16,7 @@ from docx.shared import Inches, Pt, RGBColor
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.join(os.path.dirname(HERE), "research")
 R = json.load(open(os.path.join(RES, "results.json")))
+MO = json.load(open(os.path.join(RES, "motion_results.json")))["rates"]
 Q = [str(q) for q in R["loss"]]
 HONEST = ["honest", "honest_glitchy", "honest_no_speed"]
 TRACE = ["constant_mock", "teleport", "replay", "old_photo", "remote_visit"]
@@ -169,7 +170,8 @@ para("Companies that pay field staff by distance and visits rely on evidence fro
      "The result is a verdict of *verified*, *unclear* or *suspicious*. In a simulation of 8,000 unseen days with up to 60% signal loss, "
      f"the method accused none of 2,400 honest days, while a rule that raises any warning accused {pct('any_warning', HONEST):.1f}%. "
      f"It marked every day with a long switched-off period as unclear, where a trained classifier cleared {pct('classifier', ['phone_off'], 'verified'):.1f}% of them. "
-     "The price is that honest days with much signal loss also stay unclear. The method runs in a working web application and needs no "
+     "An eighth check, which compares the route with a three-number summary from the phone’s motion sensors, caught every noisy route replay with the phone lying still and 67% of those made during another trip, all missed by the first seven; it does not help when the sensor is refused or its data forged. "
+     "The price is that honest days with much signal loss stay unclear. The method runs in a working web application and needs no "
      "special hardware or installed app.", 9, indent=0.14, bold=True, lead="Abstract—", after=4)
 para("Dempster–Shafer theory, field workforce, GPS spoofing, location verification, missing data, trust", 9, bold=True, lead="Index Terms—", after=2)
 
@@ -184,8 +186,8 @@ para("We argue that this choice should not be made. *Missing* evidence and *cont
      "manager as different answers. This paper makes three contributions:")
 for i, t in enumerate(["a trust interval for a field day, in which contradiction lowers the interval and missing evidence widens it, using a coverage "
                        "factor that lets evidence vouch only for the part of the day that was observed;",
-                       "seven explainable checks that need only what a normal web page can collect, implemented in a working application; and",
-                       "a reproducible simulation with three honest and seven dishonest behaviours, including attacks that the method cannot detect."], 1):
+                       "explainable checks that need only what a normal web page can collect, including a motion check that never sends raw sensor data, implemented in a working application; and",
+                       "a reproducible simulation of honest and dishonest behaviours, including attacks that the method cannot detect."], 1):
     p = para(f"{i})  {t}", indent=-0.2)
     p.paragraph_format.left_indent = Inches(0.34)
 
@@ -195,10 +197,10 @@ para("*Location cheating.* He et al. [1] showed that users of a location-based s
 para("*Location proofs.* Saroiu and Wolman [4] proposed proofs issued by wireless infrastructure. Hasan and Burns [5] protect the order of a "
      "location history with witnesses, and ProLoc [6] checks reported locations afterwards using radio contacts. They give stronger guarantees than our "
      "method, but they need infrastructure or cooperating devices nearby.")
-para("*Spoofing detection.* DeepPOSE [7] compares GPS with a path rebuilt from motion sensors. Liu and Papadimitratos [8] cross-check satellite, "
-     "network and sensor positions. Sharma et al. [9] detect anomalous trajectories with a physics-informed diffusion model. ")
-para("*Evidence theory.* Dempster–Shafer theory [10] can represent ignorance explicitly. Tao et al. [11] use it to fuse detectors of satellite-signal "
-     "spoofing, and Qin et al. [12] use it to find anomalous taxi routes. Using this theory for spoofing is therefore not new. What we did not find "
+para("*Spoofing detection.* DeepPOSE [7] compares GPS with a path rebuilt from motion sensors, and Narain et al. [8] study the security of tracking systems that combine GPS with inertial sensors. Liu and Papadimitratos [9] cross-check satellite, "
+     "network and sensor positions. Sharma et al. [10] detect anomalous trajectories with a physics-informed diffusion model. Comparing GPS with motion sensors is therefore established; Section VI adapts it to a web page that sends no raw sensor data.")
+para("*Evidence theory.* Dempster–Shafer theory [11] can represent ignorance explicitly. Tao et al. [12] use it to fuse detectors of satellite-signal "
+     "spoofing, and Qin et al. [13] use it to find anomalous taxi routes. Using this theory for spoofing is therefore not new. What we did not find "
      "in our search is a method that uses the unknown part to separate silence from contradiction in field-visit records, or that reports it as a separate verdict.")
 
 heading("III. System and Threat Model")
@@ -228,7 +230,7 @@ table("I", "The Seven Checks", [
 para("The speed check uses the fact that phones usually derive speed from the Doppler shift and not from positions, so a simple position "
      "replacement often leaves the two in disagreement. The gap check can only accuse. Silence itself is never evidence of cheating.")
 heading("B. Combination", 2)
-para("With two outcomes, Dempster’s rule [10] for two checks becomes")
+para("With two outcomes, Dempster’s rule [11] for two checks becomes")
 equation(T("g=") + FRAC(SUB("g", "1") + SUB("g", "2") + T("+") + SUB("g", "1") + SUB("u", "2") + T("+") + SUB("u", "1") + SUB("g", "2"), T("1−K")), 1)
 equation(T("f=") + FRAC(SUB("f", "1") + SUB("f", "2") + T("+") + SUB("f", "1") + SUB("u", "2") + T("+") + SUB("u", "1") + SUB("f", "2"), T("1−K")), 2)
 para("where *K* = *g*₁*f*₂ + *f*₁*g*₂ is the conflict. The rule is applied check by check, and the order does not change the result.", indent=0)
@@ -238,7 +240,7 @@ para("The combined belief describes only what was observed. Let *T* be the worki
 equation(T("c=min") + "<m:d><m:e>" + T("1−") + FRAC(T("S"), T("T")) + T(",  ") + FRAC(T("W"), T("V")) + "</m:e></m:d>", 3)
 para("and the trust interval is", indent=0)
 equation(T("[low, high]=[c g,  1−f]"), 4)
-para("Only *g* is scaled: evidence that part of a day is fake remains valid when other parts are missing. This follows the idea of discounting [10], "
+para("Only *g* is scaled: evidence that part of a day is fake remains valid when other parts are missing. This follows the idea of discounting [11], "
      "but applies it to one side. More silence therefore moves *low* down and leaves *high* unchanged, which widens the interval.", indent=0)
 para("The verdict is *suspicious* if *f* ≥ 0.5, otherwise *verified* if *low* ≥ 0.6, and otherwise *unclear*. The manager sees the interval, the "
      "verdict and the result of every check in plain words.")
@@ -281,7 +283,7 @@ u = [pct("interval", HONEST, "unclear", [q]) for q in Q]
 para(f"*The price.* Honest days also become *unclear* when evidence is missing: {u[0]:.0f}% without loss, {u[1]:.0f}% at 20% loss, and {u[2]:.0f}% at 40% and 60% loss (Fig. 3 shows the mean). "
      "The method does not remove the need to look at such days. It says that the evidence cannot settle them.")
 a = R["rates"]["interval"]["adaptive_replay"]
-para(f"*Undetected attack.* Without signal loss, *adaptive replay* was verified on {100 * a['0.0']['verified']:.0f}% of the days. No check in Table I can see it. A *verified* verdict therefore means that no contradiction was found in "
+para(f"*Undetected attack.* Without signal loss, *adaptive replay* was verified on {100 * a['0.0']['verified']:.0f}% of the days. No check in Table I can see it, which motivates Section VI. A *verified* verdict therefore means that no contradiction was found in "
      "well-covered evidence. It is not proof.")
 w = lambda c, k: pct("without_" + c, [k])   # noqa: E731
 para(f"*Ablation.* Removing one check at a time shows which attack each one covers. Without the speed check, detection of *constant mock* falls from 100% to {w('speed', 'constant_mock'):.0f}%; without replay, *replay* falls "
@@ -289,22 +291,44 @@ para(f"*Ablation.* Removing one check at a time shows which attack each one cove
      f"{pct('interval', ['remote_visit']):.0f}% to {w('visits', 'remote_visit'):.0f}%. The signal and gap checks did not improve detection of any simulated attack, so their value is not shown here.")
 para("*Cost.* Judging one day of about 1,000 points took about 4 ms on the development computer, in plain Python.")
 
-heading("VI. Implementation")
+heading("VI. Motion Evidence")
+heading("A. Check", 2)
+para("A replayed route moves on the map while the real phone does something else. Between two GPS points the web page therefore computes three numbers: the standard deviation of the acceleration, "
+     "called *shake*, and the rotation around the direction of gravity, called *turn*, in the two axis orders that browsers use. Because the turn is measured around gravity, the phone may lie in any position. "
+     "Raw sensor data never leaves the phone.")
+para("The server joins points into blocks of at least 15 s and 60 m and looks only at blocks faster than 3 m/s. The first test is the share of these blocks in which the phone lay still (shake below 0.12 m/s²); *f* rises to 0.9 between 30% and 70%. "
+     "The second test needs at least 12 corners above 30° and correlates the change of GPS direction with the turn. *f* rises to 0.85 as the absolute correlation falls from 0.25 to 0.15. The larger *f* counts. "
+     "Passing gives *g* = 0.45, or 0.25 with too few corners. If the sensor is missing or refused, the check is left out like any other.")
+heading("B. Results", 2)
+para("We used new simulated days on winding city roads, again with separate development and test seeds and 200 test days per setting. Development led to three changes: a higher weight for the second test, lower correlation limits, and the removal of GPS glitches and U-turns, "
+     "after a glitch had caused one false accusation. Honest phones were kept still, handled often, or carried in a smooth car, and simulated browsers differed in axis order and sign. Every replay adds noise, as *adaptive replay* does.")
+mo = lambda m, k, x="suspicious", qs=Q: f"{100 * sum(MO[m][k][q][x] for q in qs) / len(qs):.0f}"   # noqa: E731
+table("III", "Effect of the Motion Check (%)", [["Behaviour", "Suspicious before", "Suspicious after", "Verified after, no loss"]] +
+      [[n, mo("seven_checks", k), mo("with_motion", k), mo("with_motion", k, "verified", ["0.0"])] for k, n in [
+          ("honest", "Honest"), ("honest_handled", "Honest, phone handled"), ("honest_smooth", "Honest, smooth car"), ("honest_no_sensor", "Honest, no sensor"),
+          ("replay_table", "Replay, phone on table"), ("replay_other_trip", "Replay on another trip"), ("replay_no_sensor", "Replay, sensor refused"), ("replay_forged", "Replay, motion forged")]],
+      [1.42, 0.68, 0.68, 0.72], "First two columns: mean over four loss levels. The rows share the same simulated GPS days within each group.")
+para(f"Table III shows the effect. A replay with the phone on a table was always found. A replay during another trip was found on {mo('with_motion', 'replay_other_trip', qs=['0.0'])}% of the days without signal loss but only {mo('with_motion', 'replay_other_trip', qs=['0.6'])}% at 60% loss, "
+     f"when few corners remain. No honest day was accused. Motion also helped honest workers: at 20% loss, verified days rose from {mo('seven_checks', 'honest', 'verified', ['0.2'])}% to {mo('with_motion', 'honest', 'verified', ['0.2'])}%.")
+para(f"Two attacks remain. A worker who refuses the sensor is judged by the first seven checks alone, and one who also replays the recorded motion passes; at 20% loss forged motion even raised verified days from {mo('seven_checks', 'replay_forged', 'verified', ['0.2'])}% to {mo('with_motion', 'replay_forged', 'verified', ['0.2'])}%. "
+     "Software in a web page cannot prevent this, because the worker controls the browser. The check raises the effort for cheating from installing an app to writing code.")
+
+heading("VII. Implementation")
 para("The method is part of a web application built with Flask, SQLite and Leaflet. The manager’s dashboard refreshes every 10 s and shows each vehicle’s interval, "
      "automatic arrival and departure times at client locations, and the day’s events. The monthly report splits the distance into verified, unclear and suspicious kilometres, so "
      "unclear distance can be discussed instead of refused. An earlier version of the application, before the trust interval was added, was used once on a real phone and recorded five points with an accuracy of about 11 m. "
-     "This showed that collection works, but says nothing about detection accuracy.")
+     "This showed that collection works, but says nothing about detection accuracy. The motion code was tested only with artificial sensor events in a desktop browser, not yet on a phone.")
 
-heading("VII. Limitations and Ethics")
-para("All detection results come from simulation, and the same author designed the simulator and the checks. Real phones may behave differently: some hold their position while standing still, and some fake-GPS apps imitate changing accuracy and speed. "
+heading("VIII. Limitations and Ethics")
+para("All detection results come from simulation, and the same author designed the simulator and the checks. Real phones may behave differently: some hold their position while standing still, and some fake-GPS apps imitate changing accuracy and speed. The motion model is also simplified: real roads, vehicles and pockets will give weaker agreement. "
      "The percentages should be read as a comparison of methods under equal conditions and not as expected field performance. The belief values were chosen by hand. Dempster’s rule assumes independent evidence, which is only approximately true here, since several checks use the same track. "
      "A field study with volunteers who follow scripted honest and dishonest days is the necessary next step.")
 para("Tracking staff is intrusive. Workers should be told what is recorded, tracking should run only between the start and end of the day, and a *suspicious* verdict should start a conversation and never lead to an automatic penalty. "
      "Showing the reason for each verdict gives the worker something concrete to answer.")
 
-heading("VIII. Conclusion")
+heading("IX. Conclusion")
 para("Field evidence is often incomplete, and incomplete is not the same as dishonest. By letting contradiction lower a trust interval and silence widen it, the proposed method avoided accusing honest workers in simulation and did not clear days that it "
-     "had not observed. It gives up some decisiveness for this. Whether the balance holds outside simulation has to be shown with real field data.")
+     "had not observed. Motion evidence closes one important hole and leaves two that software alone cannot close. The method gives up some decisiveness for this. Whether the balance holds outside simulation has to be shown with real field data.")
 
 heading("Acknowledgment")
 para("[Edit before submission.] An AI assistant (Claude, Anthropic) was used to write the software, the simulation and a draft of all sections of this paper. The author reviewed the content and is responsible for it.")
@@ -318,6 +342,7 @@ for i, t in enumerate([
     "R. Hasan and R. Burns, “Where have you been? Secure location provenance for mobile devices,” 2011, *arXiv:1107.1821*.",
     "R. De Viti, P. Ingo, I. Sheff, P. Druschel, and D. Garg, “ProLoc: Robust location proofs in hindsight,” 2024, *arXiv:2404.04297*.",
     "P. Jiang, H. Wu, and C. Xin, “DeepPOSE: Detecting GPS spoofing attack via deep recurrent neural network,” *Digit. Commun. Netw.*, vol. 8, no. 5, pp. 791–803, Oct. 2022, doi: 10.1016/j.dcan.2021.09.006.",
+    "S. Narain, A. Ranganathan, and G. Noubir, “Security of GPS/INS based on-road location tracking systems,” in *Proc. IEEE Symp. Secur. Privacy (SP)*, 2019, pp. 587–601, doi: 10.1109/SP.2019.00068.",
     "W. Liu and P. Papadimitratos, “Coordinated position falsification attacks and countermeasures for location-based services,” 2025, *arXiv:2510.27346*.",
     "A. Sharma, M. Yang, M. Farhadloo, S. Ghosh, B. Jayaprakash, and S. Shekhar, “Towards physics-informed diffusion for anomaly detection in trajectories,” 2025, *arXiv:2506.06999*.",
     "G. Shafer, *A Mathematical Theory of Evidence*. Princeton, NJ, USA: Princeton Univ. Press, 1976.",

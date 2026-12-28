@@ -1,0 +1,623 @@
+{
+ "n_per_cell": 200,
+ "loss": [
+  0.0,
+  0.2,
+  0.4,
+  0.6
+ ],
+ "rates": {
+  "seven_checks": {
+   "honest": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.545,
+     "verified": 0.455,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_handled": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.545,
+     "verified": 0.455,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_smooth": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.545,
+     "verified": 0.455,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_no_sensor": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.545,
+     "verified": 0.455,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "replay_table": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.835,
+     "verified": 0.165,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "replay_other_trip": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.835,
+     "verified": 0.165,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "replay_no_sensor": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.835,
+     "verified": 0.165,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "replay_forged": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.835,
+     "verified": 0.165,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   }
+  },
+  "with_motion": {
+   "honest": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.22,
+     "verified": 0.78,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_handled": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.22,
+     "verified": 0.78,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_smooth": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.22,
+     "verified": 0.78,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "honest_no_sensor": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.545,
+     "verified": 0.455,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "replay_table": {
+    "0.0": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.2": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.4": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    },
+    "0.6": {
+     "suspicious": 1.0,
+     "unclear": 0.0,
+     "verified": 0.0,
+     "ci": [
+      0.9812,
+      1.0
+     ]
+    }
+   },
+   "replay_other_trip": {
+    "0.0": {
+     "suspicious": 0.95,
+     "unclear": 0.025,
+     "verified": 0.025,
+     "ci": [
+      0.9104,
+      0.9726
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.805,
+     "unclear": 0.15,
+     "verified": 0.045,
+     "ci": [
+      0.7446,
+      0.8539
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.635,
+     "unclear": 0.365,
+     "verified": 0.0,
+     "ci": [
+      0.5663,
+      0.6986
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.295,
+     "unclear": 0.705,
+     "verified": 0.0,
+     "ci": [
+      0.2361,
+      0.3616
+     ]
+    }
+   },
+   "replay_no_sensor": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.835,
+     "verified": 0.165,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   },
+   "replay_forged": {
+    "0.0": {
+     "suspicious": 0.0,
+     "unclear": 0.0,
+     "verified": 1.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.2": {
+     "suspicious": 0.0,
+     "unclear": 0.3,
+     "verified": 0.7,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.4": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    },
+    "0.6": {
+     "suspicious": 0.0,
+     "unclear": 1.0,
+     "verified": 0.0,
+     "ci": [
+      0.0,
+      0.0188
+     ]
+    }
+   }
+  }
+ }
+}
