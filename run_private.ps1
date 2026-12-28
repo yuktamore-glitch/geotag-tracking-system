@@ -1,6 +1,7 @@
 # Run the app on this computer with your own private passwords.
-# The first run creates passwords.txt with two random passwords (this file is NOT uploaded to GitHub).
-# Edit passwords.txt if you want to choose your own, then run this script again.
+# The first run creates passwords.txt with a random admin password (this file is NOT uploaded to GitHub).
+# It is the FIRST password of the user "admin". Later, change it inside the app (click your name in the menu).
+# Forgot it?   .venv\Scripts\flask.exe reset-password admin
 #
 #   .\run_private.ps1
 #
@@ -18,18 +19,17 @@ function New-RandomWord([int]$length) {
 if (-not (Test-Path $file)) {
     @(
         "# Passwords for the Geotag Tracking System (keep this file private)",
-        "ADMIN_PASSWORD=$(New-RandomWord 12)",
-        "TRACKER_KEY=$(New-RandomWord 10)"
+        "ADMIN_PASSWORD=$(New-RandomWord 12)"
     ) | Set-Content -Encoding ascii $file
-    Write-Host "Created passwords.txt with new random passwords." -ForegroundColor Green
+    Write-Host "Created passwords.txt with a new random password." -ForegroundColor Green
 }
 
 foreach ($line in Get-Content $file) {
-    if ($line -match "^\s*(ADMIN_PASSWORD|TRACKER_KEY)\s*=\s*(.+?)\s*$") {
+    if ($line -match "^\s*(ADMIN_PASSWORD)\s*=\s*(.+?)\s*$") {
         Set-Item -Path "env:$($Matches[1])" -Value $Matches[2]
     }
 }
-if (-not $env:ADMIN_PASSWORD -or -not $env:TRACKER_KEY) { throw "passwords.txt needs ADMIN_PASSWORD=... and TRACKER_KEY=..." }
+if (-not $env:ADMIN_PASSWORD) { throw "passwords.txt needs ADMIN_PASSWORD=..." }
 
-Write-Host "Passwords are in passwords.txt. Manager page: /live    Phone page: /track" -ForegroundColor Cyan
+Write-Host "First login: user admin, password in passwords.txt. Add workers on the Staff page." -ForegroundColor Cyan
 & "$PSScriptRoot\.venv\Scripts\python.exe" app.py

@@ -36,6 +36,9 @@ async function load() {
   const endPt = [...rep.visits].reverse().find((v) => v.source === "end");
   const visits = rep.visits.filter((v) => v.source === "visit");
 
+  const who = [...new Set(rep.trips.map((t) => t.recorded_by || "before accounts"))].join(", ");
+  $("who").textContent = who ? "Recorded by: " + who : "";
+
   // ---- warnings for the manager
   const flags = [];
   if (!s.points_used) flags.push("No live GPS points this day, so the route can't be checked.");

@@ -3,6 +3,7 @@
   <a href="{{ url_for('live') }}" class="{{ 'active' if page == 'live' }}">Live map</a>
   <a href="{{ url_for('report') }}" class="{{ 'active' if page == 'report' }}">Daily report</a>
   <a href="{{ url_for('photos') }}" class="{{ 'active' if page == 'photos' }}">Photo geotags</a>
-  <a href="{{ url_for('track') }}" target="_blank">Tracker (phone) ↗</a>
-  <a href="{{ url_for('logout') }}" class="right">Log out</a>
+  {% if user.role == 'admin' %}<a href="{{ url_for('staff') }}" class="{{ 'active' if page == 'staff' }}">Staff</a>{% endif %}
+  <a href="{{ url_for('change_password') }}" class="right">{{ user.name }}</a>
+  <a href="{{ url_for('logout') }}">Log out</a>
 </nav>

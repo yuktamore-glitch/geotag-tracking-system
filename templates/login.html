@@ -9,12 +9,15 @@
 <body class="center-page">
   <form method="post" class="card login">
     <h1>📍 Geotag Tracking</h1>
-    <p class="sub">Managers use the admin password.<br>Field staff use the tracker password.</p>
+    <p class="sub">Use the username and password your admin gave you.</p>
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username" value="{{ request.form.get('username', '') }}"
+           autocapitalize="none" autocorrect="off" spellcheck="false" autofocus required>
     <label for="password">Password</label>
     <input id="password" name="password" type="password" autocomplete="current-password"
-           autocapitalize="none" autocorrect="off" spellcheck="false" autofocus required>
+           autocapitalize="none" autocorrect="off" spellcheck="false" required>
     <label class="toggle"><input type="checkbox" onclick="password.type = this.checked ? 'text' : 'password'"> Show password</label>
-    {% if error %}<p class="err">{{ error }}. Check capital letters: phone keyboards often add one at the start.</p>{% endif %}
+    {% if error %}<p class="err">{{ error }}.</p>{% endif %}
     <button type="submit">Log in</button>
   </form>
 </body>

@@ -16,23 +16,26 @@ from datetime import date, datetime, timedelta
 from functools import wraps
 from zoneinfo import ZoneInfo
 
-from flask import (Flask, Response, abort, jsonify, redirect, render_template, request,
+import click
+from flask import (Flask, Response, abort, g, jsonify, redirect, render_template, request,
                    send_from_directory, session, url_for)
 from werkzeug.utils import secure_filename
 
+import accounts
+from accounts import AccountError
 from geotag import read_geotag
 from tracking import haversine_m, summarize
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
+UPLOAD_DIR = os.environ.get("UPLOAD_DIR", os.path.join(BASE_DIR, "uploads"))
 DB_PATH = os.environ.get("DB_PATH", os.path.join(BASE_DIR, "geotag.db"))
 ALLOWED_EXT = {".jpg", ".jpeg", ".tif", ".tiff", ".png", ".webp", ".heic"}
 
 # ---- settings (change these with environment variables when you host it) ----
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")   # manager: sees everything
-TRACKER_KEY = os.environ.get("TRACKER_KEY", "track123")         # field staff: tracker page only
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", accounts.DEFAULT_ADMIN_PASSWORD)  # first login of "admin"
 TZ = ZoneInfo(os.environ.get("APP_TZ", "Asia/Kolkata"))
 ONLINE_WINDOW = timedelta(minutes=3)   # no update for longer than this -> "offline"
+TRIP_GRACE = timedelta(minutes=5)      # phone and server clocks may differ by this much
 
 
 def _secret_key():
@@ -87,8 +90,22 @@ def db():
     return conn
 
 
+def backup_before_upgrade():
+    """Copy an existing database once, before its first upgrade to the version with user accounts."""
+    if not os.path.exists(DB_PATH) or os.path.exists(DB_PATH + ".before-accounts"):
+        return
+    src = sqlite3.connect(DB_PATH)
+    if (src.execute("SELECT 1 FROM sqlite_master WHERE name = 'trips'").fetchone()
+            and src.execute("PRAGMA user_version").fetchone()[0] < 1):
+        dst = sqlite3.connect(DB_PATH + ".before-accounts")
+        src.backup(dst)
+        dst.close()
+    src.close()
+
+
 def init_db():
     os.makedirs(UPLOAD_DIR, exist_ok=True)
+    backup_before_upgrade()
     with db() as conn:
         conn.executescript(
             """
@@ -128,6 +145,14 @@ def init_db():
         cols = {r["name"] for r in conn.execute("PRAGMA table_info(points)")}
         if "exif_gap_m" not in cols:  # added later: metres between live GPS and the photo's own geotag
             conn.execute("ALTER TABLE points ADD COLUMN exif_gap_m REAL")
+        conn.executescript(accounts.SCHEMA)
+        for table in ("trips", "locations", "points"):   # which login recorded the row (NULL = before accounts)
+            if "user_id" not in {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN user_id INTEGER REFERENCES users(id)")
+        if conn.execute("PRAGMA user_version").fetchone()[0] < 1:
+            attach_stray_points(conn)
+            conn.execute("PRAGMA user_version = 1")
+        accounts.ensure_admin(conn, ADMIN_PASSWORD)
 
 
 def clean_device(name):
@@ -149,7 +174,8 @@ def valid_latlon(lat, lon):
 
 def request_data():
     """The phone sends JSON, or form-data when a photo is attached."""
-    return request.get_json(silent=True) or request.form.to_dict()
+    data = request.get_json(silent=True)
+    return data if isinstance(data, dict) else request.form.to_dict()
 
 
 def save_proof_photo(conn, device, kind, label, data):
@@ -178,16 +204,54 @@ def save_proof_photo(conn, device, kind, label, data):
         return None, None
     note = (data.get("note") or "").strip()[:120]
     conn.execute(
-        "INSERT INTO points (source, device, label, lat, lon, accuracy, exif_gap_m, filename, recorded_at) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO points (source, device, label, lat, lon, accuracy, exif_gap_m, filename, recorded_at, user_id) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (kind, device, f"{label}: {note}" if note else label, lat, lon, num(data.get("accuracy")),
-         exif_gap_m, stored, iso(now_local())))
+         exif_gap_m, stored, iso(now_local()), g.user["id"]))
     return stored, (lat, lon)
 
 
 def open_trip(conn, device):
     return conn.execute("SELECT * FROM trips WHERE device = ? AND ended_at IS NULL ORDER BY id DESC LIMIT 1",
                         (device,)).fetchone()
+
+
+def trip_at(conn, device, t):
+    """The trip a GPS point belongs to, judged by when the phone RECORDED it, not when it arrived.
+    A point just outside a trip still counts (the two clocks can differ a little)."""
+    trips = conn.execute(
+        "SELECT * FROM trips WHERE device = ? AND started_at <= ? AND (ended_at IS NULL OR ended_at >= ?)",
+        (device, iso(t + TRIP_GRACE), iso(t - TRIP_GRACE))).fetchall()
+
+    def seconds_outside(trip):
+        start, end = parse_iso(trip["started_at"]), parse_iso(trip["ended_at"]) or datetime.max
+        return max((start - t).total_seconds(), (t - end).total_seconds(), 0)
+    return min(trips, key=lambda tr: (seconds_outside(tr), -tr["id"]), default=None)
+
+
+def attach_stray_points(conn):
+    """One-time repair: earlier versions left points that arrived after End day without a trip."""
+    changed = set()
+    for p in conn.execute("SELECT id, device, recorded_at FROM locations WHERE trip_id IS NULL").fetchall():
+        trip = trip_at(conn, p["device"], parse_iso(p["recorded_at"]))
+        if trip:
+            conn.execute("UPDATE locations SET trip_id = ? WHERE id = ?", (trip["id"], p["id"]))
+            changed.add(trip["id"])
+    refresh_closed_trips(conn, changed)
+
+
+def refresh_closed_trips(conn, trip_ids):
+    """Recalculate the saved km of trips that got points after they had ended."""
+    for trip_id in trip_ids:
+        trip = conn.execute("SELECT * FROM trips WHERE id = ? AND ended_at IS NOT NULL", (trip_id,)).fetchone()
+        if trip:
+            conn.execute("UPDATE trips SET distance_km = ? WHERE id = ?",
+                         (trip_summary(conn, trip)["distance_km"], trip_id))
+
+
+def trip_summary(conn, trip):
+    return summarize(locations_for(conn, trip["device"], parse_iso(trip["started_at"]) - timedelta(days=1),
+                                   now_local() + timedelta(days=1), trip_id=trip["id"]))
 
 
 def locations_for(conn, device, start, end, trip_id=None):
@@ -217,39 +281,83 @@ def summary_json(s):
 
 
 # ---------------------------------------------------------------- login
-TRACKER_ENDPOINTS = {"track", "trip_start", "trip_end", "trip_status", "post_location", "post_visit"}
-PUBLIC_ENDPOINTS = {"login", "static", "osmand"}
+PUBLIC_ENDPOINTS = {"login", "static", "osmand"}                    # osmand checks its own key
+ACCOUNT_ENDPOINTS = {"home", "logout", "change_password"}           # everyone who is logged in
+TRACKER_ENDPOINTS = {"track", "trip_start", "trip_end", "trip_status", "post_location", "post_visit"}   # workers
+ADMIN_ENDPOINTS = {"staff", "staff_add", "staff_password", "staff_vehicle", "staff_active", "staff_key"}
+# everything else is for managers and admins
+
+
+def allowed(user, endpoint):
+    if endpoint in ACCOUNT_ENDPOINTS:
+        return True
+    if endpoint in TRACKER_ENDPOINTS:
+        return user["role"] == "worker"
+    if endpoint in ADMIN_ENDPOINTS:
+        return user["role"] == "admin"
+    return user["role"] in ("manager", "admin")
+
+
+def session_user():
+    if not session.get("uid"):
+        return None
+    with db() as conn:
+        return conn.execute("SELECT * FROM users WHERE id = ? AND active = 1 AND session_version = ?",
+                            (session["uid"], session.get("v"))).fetchone()
 
 
 @app.before_request
 def require_login():
+    # browsers say where a request comes from: refuse changes sent by another website's page (CSRF)
+    if request.method not in ("GET", "HEAD", "OPTIONS") and request.endpoint != "osmand" \
+            and request.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
+        abort(403)
+    g.user = None
     if request.endpoint in PUBLIC_ENDPOINTS or request.endpoint is None:
         return None
-    role = session.get("role")
-    if role == "admin" or (role == "tracker" and request.endpoint in TRACKER_ENDPOINTS):
-        return None
-    if request.path.startswith("/api/"):
-        return jsonify({"error": "login required"}), 401
-    return redirect(url_for("login", next=request.path))
+    g.user = session_user()
+    is_api = request.path.startswith("/api/")
+    if not g.user:
+        return (jsonify({"error": "login required"}), 401) if is_api else redirect(url_for("login", next=request.path))
+    if not allowed(g.user, request.endpoint):
+        return (jsonify({"error": "not allowed for your account"}), 403) if is_api else redirect(url_for("home"))
+    # a tracker page left open from another login on the same phone must not record under this one
+    if request.endpoint in TRACKER_ENDPOINTS and request.method == "POST":
+        sender = request_data().get("user_id")
+        if sender is not None and str(sender) != str(g.user["id"]):
+            return jsonify({"error": "another user is logged in on this phone, reload the page"}), 409
+    return None
+
+
+@app.context_processor
+def add_user():
+    return {"user": g.get("user")}
+
+
+def start_session(user):
+    session.clear()
+    session.permanent = True
+    session["uid"], session["v"] = user["id"], user["session_version"]
 
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-    error = None
+    error, code = None, 200
     if request.method == "POST":
-        pw = request.form.get("password", "")
-        role = ("admin" if secrets.compare_digest(pw, ADMIN_PASSWORD)
-                else "tracker" if secrets.compare_digest(pw, TRACKER_KEY) else None)
-        if role:
-            session.clear()
-            session.permanent = True
-            session["role"] = role
+        try:
+            with db() as conn:
+                user = accounts.login(conn, request.form.get("username", ""), request.form.get("password", ""))
+        except AccountError as e:
+            user, error, code = None, str(e), 429
+        if user:
+            start_session(user)
             nxt = request.args.get("next", "")
-            if role == "admin" and nxt.startswith("/") and not nxt.startswith("//"):
+            # only paths on this site: "//evil.com" and "/\\evil.com" would leave it
+            if nxt.startswith("/") and not nxt.startswith("//") and "\\" not in nxt:
                 return redirect(nxt)
-            return redirect(url_for("live" if role == "admin" else "track"))
-        error = "Wrong password"
-    return render_template("login.html", error=error)
+            return redirect(url_for("home"))
+        error = error or "Wrong username or password. Check capital letters: phone keyboards often add one at the start"
+    return render_template("login.html", error=error), code
 
 
 @app.route("/logout")
@@ -258,10 +366,126 @@ def logout():
     return redirect(url_for("login"))
 
 
+@app.route("/password", methods=["GET", "POST"])
+def change_password():
+    error = done = None
+    if request.method == "POST":
+        new = request.form.get("new", "")
+        try:
+            if new != request.form.get("again"):
+                raise AccountError("The two new passwords are different")
+            accounts.check_new_password(new)
+            with db() as conn:
+                if not accounts.login(conn, g.user["username"], request.form.get("old", "")):
+                    raise AccountError("The current password is wrong")
+                accounts.set_password(conn, g.user["id"], new)
+                user = conn.execute("SELECT * FROM users WHERE id = ?", (g.user["id"],)).fetchone()
+            start_session(user)      # stay logged in here; every other phone and computer is logged out
+            done = "Password changed"
+        except AccountError as e:
+            error = str(e)
+    return render_template("password.html", error=error, done=done)
+
+
+# ---------------------------------------------------------------- staff accounts (admin)
+def staff_page(error=None, new_login=None):
+    with db() as conn:
+        users = conn.execute("SELECT * FROM users ORDER BY active DESC, role, name").fetchall()
+        known = [r["device"] for r in conn.execute(
+            "SELECT device FROM trips UNION SELECT device FROM locations ORDER BY device")]
+    taken = {u["device"] for u in users if u["active"]}
+    return render_template("staff.html", page="staff", users=users, free=[d for d in known if d not in taken],
+                           error=error, new_login=new_login), 400 if error else 200
+
+
+def get_user(conn, user_id):
+    return conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone() or abort(404)
+
+
+def vehicle_name(text):
+    return clean_device(text) if (text or "").strip() else None
+
+
+@app.get("/staff")
+def staff():
+    return staff_page()
+
+
+@app.post("/staff")
+def staff_add():
+    f = request.form
+    try:
+        with db() as conn:
+            _, password = accounts.add_user(conn, f.get("username", ""), f.get("name", ""), f.get("role", ""),
+                                            vehicle_name(f.get("device")))
+    except AccountError as e:
+        return staff_page(error=str(e))
+    return staff_page(new_login={"username": f["username"].strip(), "password": password})
+
+
+@app.post("/staff/<int:user_id>/password")
+def staff_password(user_id):
+    if user_id == g.user["id"]:
+        return redirect(url_for("change_password"))
+    password = accounts.new_password()
+    with db() as conn:
+        user = get_user(conn, user_id)
+        accounts.set_password(conn, user_id, password)
+    return staff_page(new_login={"username": user["username"], "password": password})
+
+
+@app.post("/staff/<int:user_id>/vehicle")
+def staff_vehicle(user_id):
+    device = vehicle_name(request.form.get("device"))
+    try:
+        with db() as conn:
+            user = get_user(conn, user_id)
+            if user["role"] != "worker" or not device:
+                raise AccountError("A worker needs a vehicle / tracking name")
+            if open_trip(conn, user["device"]):
+                raise AccountError(f"{user['name']} is on duty. Change the vehicle after End day")
+            if user["active"]:
+                accounts.check_device_free(conn, device, user_id)
+            conn.execute("UPDATE users SET device = ? WHERE id = ?", (device, user_id))
+    except AccountError as e:
+        return staff_page(error=str(e))
+    return redirect(url_for("staff"))
+
+
+@app.post("/staff/<int:user_id>/active")
+def staff_active(user_id):
+    """Switch an account off (its history stays) or on again."""
+    try:
+        with db() as conn:
+            user = get_user(conn, user_id)
+            if user_id == g.user["id"]:
+                raise AccountError("You can't switch off your own account")
+            if user["active"]:
+                trip = open_trip(conn, user["device"]) if user["device"] else None
+                if trip:
+                    close_trip(conn, trip)
+            elif user["device"]:
+                accounts.check_device_free(conn, user["device"], user_id)
+            conn.execute("UPDATE users SET active = 1 - active, session_version = session_version + 1 WHERE id = ?",
+                         (user_id,))
+    except AccountError as e:
+        return staff_page(error=str(e))
+    return redirect(url_for("staff"))
+
+
+@app.post("/staff/<int:user_id>/key")
+def staff_key(user_id):
+    """New Traccar key: the old one stops working at once (use it when a phone is lost)."""
+    with db() as conn:
+        if get_user(conn, user_id)["role"] == "worker":
+            conn.execute("UPDATE users SET traccar_key = ? WHERE id = ?", (secrets.token_hex(16), user_id))
+    return redirect(url_for("staff"))
+
+
 # ---------------------------------------------------------------- pages
 @app.route("/")
 def home():
-    return redirect(url_for("live"))
+    return redirect(url_for("track" if g.user["role"] == "worker" else "live"))
 
 
 @app.route("/live")
@@ -290,10 +514,11 @@ def uploaded_file(name):
 
 
 # ---------------------------------------------------------------- tracker API (phone)
+# The vehicle always comes from the login, never from the phone, so nobody can record as someone else.
 @app.post("/api/trip/start")
 def trip_start():
     data = request_data()
-    device = clean_device(data.get("device"))
+    device = g.user["device"]
     with db() as conn:
         trip = open_trip(conn, device)
         if trip:  # already running (e.g. the page was reloaded) -> just carry on
@@ -302,16 +527,14 @@ def trip_start():
         if not pos:
             return jsonify({"error": "location is needed to start the day"}), 400
         cur = conn.execute(
-            "INSERT INTO trips (device, started_at, start_lat, start_lon, start_photo) VALUES (?, ?, ?, ?, ?)",
-            (device, iso(now_local()), pos[0], pos[1], photo))
+            "INSERT INTO trips (device, started_at, start_lat, start_lon, start_photo, user_id) VALUES (?, ?, ?, ?, ?, ?)",
+            (device, iso(now_local()), pos[0], pos[1], photo, g.user["id"]))
         trip = conn.execute("SELECT * FROM trips WHERE id = ?", (cur.lastrowid,)).fetchone()
     return jsonify({"trip_id": trip["id"], "started_at": trip["started_at"], "resumed": False}), 201
 
 
 def close_trip(conn, trip, photo=None, pos=None):
-    pts = locations_for(conn, trip["device"], parse_iso(trip["started_at"]) - timedelta(days=1),
-                        now_local() + timedelta(days=1), trip_id=trip["id"])
-    s = summarize(pts)
+    s = trip_summary(conn, trip)
     end = s["end"] or {}
     lat, lon = pos if pos else (end.get("lat"), end.get("lon"))
     conn.execute("UPDATE trips SET ended_at = ?, end_lat = ?, end_lon = ?, distance_km = ?, end_photo = ? "
@@ -322,7 +545,7 @@ def close_trip(conn, trip, photo=None, pos=None):
 @app.post("/api/trip/end")
 def trip_end():
     data = request_data()
-    device = clean_device(data.get("device"))
+    device = g.user["device"]
     with db() as conn:
         trip = open_trip(conn, device)
         if not trip:
@@ -334,7 +557,7 @@ def trip_end():
 
 @app.get("/api/trip/status")
 def trip_status():
-    device = clean_device(request.args.get("device"))
+    device = g.user["device"]
     with db() as conn:
         trip = open_trip(conn, device)
         start, end = day_bounds(now_local().date())
@@ -347,32 +570,36 @@ def trip_status():
     })
 
 
-def save_location(conn, device, p, trip_id):
+def save_location(conn, user, p):
+    """Store one GPS point in the trip that was running when it was recorded.
+    Returns (saved, trip_id)."""
     lat, lon = num(p.get("lat")), num(p.get("lon"))
     if not valid_latlon(lat, lon):
-        return False
+        return False, None
+    t = time_from_client(p.get("ts"))
+    trip = trip_at(conn, user["device"], t)
+    trip_id = trip["id"] if trip else None
     conn.execute(
         "INSERT INTO locations (device, trip_id, lat, lon, accuracy, speed, heading, altitude, battery, "
-        "recorded_at, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (device, trip_id, lat, lon, num(p.get("accuracy")), num(p.get("speed")), num(p.get("heading")),
-         num(p.get("altitude")), num(p.get("battery")), iso(time_from_client(p.get("ts"))), iso(now_local())))
-    return True
+        "recorded_at, received_at, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (user["device"], trip_id, lat, lon, num(p.get("accuracy")), num(p.get("speed")), num(p.get("heading")),
+         num(p.get("altitude")), num(p.get("battery")), iso(t), iso(now_local()), user["id"]))
+    return True, trip_id
 
 
 @app.post("/api/location")
 def post_location():
-    """Body: {device, points: [{lat, lon, accuracy, speed, heading, altitude, battery, ts}, ...]}.
+    """Body: {points: [{lat, lon, accuracy, speed, heading, altitude, battery, ts}, ...]}.
     Many points at once is allowed, so a phone that was offline can send everything it saved."""
-    data = request.get_json(silent=True) or {}
-    device = clean_device(data.get("device"))
+    data = request_data()
     points = data.get("points") or [data]
     if not isinstance(points, list) or len(points) > 1000:
         return jsonify({"error": "points must be a list of at most 1000"}), 400
     with db() as conn:
-        trip = open_trip(conn, device)
-        saved = sum(save_location(conn, device, p, trip["id"] if trip else None)
-                    for p in points if isinstance(p, dict))
-    return jsonify({"saved": saved, "trip_id": trip["id"] if trip else None})
+        results = [save_location(conn, g.user, p) for p in points if isinstance(p, dict)]
+        refresh_closed_trips(conn, {trip_id for _, trip_id in results if trip_id})
+        trip = open_trip(conn, g.user["device"])
+    return jsonify({"saved": sum(ok for ok, _ in results), "trip_id": trip["id"] if trip else None})
 
 
 @app.post("/api/visit")
@@ -380,7 +607,7 @@ def post_visit():
     """A marketing visit (shop, client, dealer) at the current position, with a note and optional photo."""
     data = request_data()
     with db() as conn:
-        photo, pos = save_proof_photo(conn, clean_device(data.get("device")), "visit", "Visit", data)
+        photo, pos = save_proof_photo(conn, g.user["device"], "visit", "Visit", data)
     if not pos:
         return jsonify({"error": "lat and lon are required"}), 400
     return jsonify({"photo": photo, "lat": pos[0], "lon": pos[1]}), 201
@@ -389,12 +616,15 @@ def post_visit():
 @app.route("/osmand", methods=["GET", "POST"])
 def osmand():
     """For the free 'Traccar Client' phone app (OsmAnd protocol), which keeps tracking with the
-    screen off. Set its server URL to  https://<your-site>/osmand?key=<TRACKER_KEY>  and its
-    device id to the vehicle name."""
+    screen off. Its server URL is  https://<your-site>/osmand?key=<the worker's own key>  (Staff page).
+    The key decides whose vehicle it is; the device id typed in the app is ignored."""
     args = request.values
-    if not secrets.compare_digest(args.get("key", ""), TRACKER_KEY):
+    with db() as conn:
+        user = conn.execute("SELECT * FROM users WHERE traccar_key = ? AND active = 1 AND role = 'worker'",
+                            (args.get("key", ""),)).fetchone()
+    if not user:
         return "bad key", 403
-    device = clean_device(args.get("id") or args.get("deviceid"))
+    device = user["device"]
     ts = num(args.get("timestamp"))
     if ts is not None and ts < 10_000_000_000:  # seconds -> milliseconds
         ts *= 1000
@@ -403,14 +633,16 @@ def osmand():
          "speed": speed_knots * 0.514444 if speed_knots is not None else None,   # knots -> m/s
          "heading": args.get("bearing"), "altitude": args.get("altitude"), "battery": args.get("batt"),
          "ts": ts}
+    if not valid_latlon(num(p["lat"]), num(p["lon"])):
+        return "bad lat/lon", 400
     with db() as conn:
-        trip = open_trip(conn, device)
-        if not trip:  # the app has no Start/End buttons, so the first point starts the trip
-            cur = conn.execute("INSERT INTO trips (device, started_at, start_lat, start_lon) VALUES (?, ?, ?, ?)",
-                               (device, iso(now_local()), num(p["lat"]), num(p["lon"])))
-            trip = {"id": cur.lastrowid}
-        if not save_location(conn, device, p, trip["id"]):
-            return "bad lat/lon", 400
+        t = time_from_client(ts)
+        # the app has no Start/End buttons, so a point outside every trip starts a new one
+        if not trip_at(conn, device, t) and not open_trip(conn, device):
+            conn.execute("INSERT INTO trips (device, started_at, start_lat, start_lon, user_id) VALUES (?, ?, ?, ?, ?)",
+                         (device, iso(t), num(p["lat"]), num(p["lon"]), user["id"]))
+        _, trip_id = save_location(conn, user, p)
+        refresh_closed_trips(conn, {trip_id} - {None})
     return "OK"
 
 
@@ -466,7 +698,8 @@ def build_report(device, day):
     with db() as conn:
         s = summarize(locations_for(conn, device, start, end))
         trips = [dict(r) for r in conn.execute(
-            "SELECT * FROM trips WHERE device = ? AND started_at >= ? AND started_at < ? ORDER BY started_at",
+            "SELECT t.*, u.name AS recorded_by FROM trips t LEFT JOIN users u ON u.id = t.user_id "
+            "WHERE t.device = ? AND started_at >= ? AND started_at < ? ORDER BY started_at",
             (device, iso(start), iso(end)))]
         visits = [dict(r) for r in conn.execute(
             "SELECT * FROM points WHERE device = ? AND recorded_at >= ? AND recorded_at < ? ORDER BY recorded_at",
@@ -489,6 +722,10 @@ def report_json():
     return jsonify(build_report(*report_args()))
 
 
+def recorded_by(rep):
+    return sorted({t["recorded_by"] or "before accounts" for t in rep["trips"]})
+
+
 def hms(seconds):
     seconds = int(seconds or 0)
     return f"{seconds // 3600}h {seconds % 3600 // 60:02d}m"
@@ -502,6 +739,7 @@ def report_csv():
     w = csv.writer(buf)
     w.writerow(["Daily travel report"])
     w.writerow(["Vehicle", rep["device"]])
+    w.writerow(["Recorded by", ", ".join(recorded_by(rep))])
     w.writerow(["Date", rep["date"]])
     w.writerow(["Start time", s["start"]["t"] if s["start"] else ""])
     w.writerow(["Start lat,lon", f'{s["start"]["lat"]:.6f},{s["start"]["lon"]:.6f}' if s["start"] else ""])
@@ -592,10 +830,10 @@ def upload_photos():
             continue
         with db() as conn:
             cur = conn.execute(
-                "INSERT INTO points (source, device, label, lat, lon, altitude, filename, recorded_at) "
-                "VALUES ('photo', ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO points (source, device, label, lat, lon, altitude, filename, recorded_at, user_id) "
+                "VALUES ('photo', ?, ?, ?, ?, ?, ?, ?, ?)",
                 (device, original, tag["lat"], tag["lon"], tag["altitude"], stored,
-                 tag["taken_at"] or iso(now_local())),
+                 tag["taken_at"] or iso(now_local()), g.user["id"]),
             )
             saved.append({"id": cur.lastrowid, "file": original, **tag})
     return jsonify({"saved": saved, "skipped": skipped})
@@ -609,10 +847,10 @@ def checkin():
         return jsonify({"error": "lat and lon are required numbers in range"}), 400
     with db() as conn:
         cur = conn.execute(
-            "INSERT INTO points (source, device, label, lat, lon, accuracy, recorded_at) "
-            "VALUES ('checkin', ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO points (source, device, label, lat, lon, accuracy, recorded_at, user_id) "
+            "VALUES ('checkin', ?, ?, ?, ?, ?, ?, ?)",
             (clean_device(data.get("device")), (data.get("label") or "Check-in")[:80], lat, lon,
-             num(data.get("accuracy")), iso(now_local())),
+             num(data.get("accuracy")), iso(now_local()), g.user["id"]),
         )
     return jsonify({"id": cur.lastrowid}), 201
 
@@ -672,9 +910,24 @@ def export_geojson():
 
 init_db()
 
+
+@app.cli.command("reset-password")
+@click.argument("username")
+def reset_password(username):
+    """Forgot the admin password? Run:  flask reset-password admin"""
+    password = accounts.new_password()
+    with db() as conn:
+        user = conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone()
+        if not user:
+            raise click.ClickException("no such user")
+        accounts.set_password(conn, user["id"], password)
+    click.echo(f"New password for {username}: {password}")
+
+
 if __name__ == "__main__":
-    if ADMIN_PASSWORD == "admin123" or TRACKER_KEY == "track123":
-        print(" * WARNING: using the default passwords. Set ADMIN_PASSWORD and TRACKER_KEY before hosting.")
+    with db() as _conn:
+        if accounts.uses_default_password(_conn):
+            print(" * WARNING: 'admin' still has the default password. Change it before sharing the app.")
     # host=0.0.0.0 lets a phone on the same Wi-Fi open it (location needs HTTPS though - see README)
     # debug mode only when asked for: its error pages must never be reachable from the internet
     app.run(host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", 5000)),

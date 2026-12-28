@@ -7,15 +7,15 @@
   <title>Tracker · Geotag Tracking</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body class="tracker">
+<body class="tracker" data-user="{{ user.id }}" data-device="{{ user.device }}">
   <header class="tr-head">
     <b>📍 Field tracker</b>
-    <a href="{{ url_for('logout') }}">Log out</a>
+    <span><a href="{{ url_for('change_password') }}">Password</a> · <a href="{{ url_for('logout') }}">Log out</a></span>
   </header>
 
   <section class="card">
-    <label for="device">Vehicle / your name</label>
-    <input id="device" placeholder="e.g. MH12 AB 1234 - Rahul" autocomplete="off">
+    <b>{{ user.name }}</b>
+    <p class="hint">Tracked as <b>{{ user.device }}</b>. Wrong vehicle? Ask your admin to change it.</p>
   </section>
 
   <section class="card state" id="state-card">
