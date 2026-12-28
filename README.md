@@ -16,6 +16,10 @@ It also keeps the original feature: **photo geotags**, which reads the GPS posit
 |---|---|
 | ![Live map](docs/screenshot_live.jpg) | ![Daily report](docs/screenshot_report.jpg) |
 
+**Dashboard** (all pictures show simulated data)
+
+![Dashboard](docs/screenshot_dashboard.jpg)
+
 | Phone: before starting | Phone: on duty | Report timeline |
 |---|---|---|
 | ![Tracker off](docs/screenshot_tracker_off.jpg) | ![Tracker on](docs/screenshot_tracker_on.jpg) | ![Timeline](docs/screenshot_report_timeline.jpg) |
@@ -30,7 +34,7 @@ It also keeps the original feature: **photo geotags**, which reads the GPS posit
  📷 Start day  ── photo + GPS + time ─────────▶  trips row opened, start photo saved
  🚗 driving    ── GPS point every 30 s / 25 m ─▶  locations table  ────────────────────▶  live map, moves every 10 s
  🏪 Log visit  ── note + photo + GPS ─────────▶  points table (visit)                   pin on map + timeline
- (no signal)   ── points saved on the phone,  ─▶  sent later with their original times
+ (no signal)   ── all saved on the phone,     ─▶  sent later with their original times
                   uploaded when back online
  📷 End day    ── photo + GPS ────────────────▶  trip closed, km calculated  ──────────▶  daily report + CSV for Excel
 ```
@@ -42,10 +46,10 @@ It also keeps the original feature: **photo geotags**, which reads the GPS posit
 **Phone tracker** (`/track`, for field staff)
 | Feature | Details |
 |---|---|
-| Start day / End day | Each needs a **camera photo** (the camera opens directly). The phone's live GPS and the server time are stamped on it. |
+| Start day / End day | Each needs a **camera photo** (the camera opens directly). The phone's live GPS and the time of the tap are stamped on it. |
 | Live GPS | Sends a point every **30 s**, or sooner after moving **25 m** (`watchPosition`, high accuracy) |
 | Log a visit | Shop or client name + photo + position, shown on the report |
-| Works offline | Points are queued in the phone's storage and uploaded later with their **original times** |
+| Works offline | GPS points, **Start day, visits, End day and their photos** are saved on the phone and sent later with their **original times**. The page itself also opens without internet, once it has been opened online after logging in |
 | Keeps the screen on | Uses the Screen Wake Lock API so the phone doesn't sleep |
 | Battery level | Sent with each point, shown to the manager |
 | Survives reload | If the page is closed and opened again, the open trip resumes automatically |
@@ -196,8 +200,8 @@ Files used: [deploy/setup_pythonanywhere.sh](deploy/setup_pythonanywhere.sh) and
 6. Open `https://<username>.pythonanywhere.com/live`.
 
 Free plan details: one web app and 512 MB disk. Phone camera photos are 2–5 MB each, so that's only about 100–250 photos:
-delete old ones from `uploads/`, or see *Ideas for later*. The site sleeps after **3 months** unless you
-click **"Run until 3 months from today"** on the Web tab. Outgoing internet is limited, but this app doesn't need any.
+delete old ones from `uploads/`, or see *Ideas for later*. A free site **expires after 1 month** (PythonAnywhere's help page,
+checked December 2026), so extend it on the **Web** tab before then. It also gets 100 CPU seconds a day. Outgoing internet is limited, but this app doesn't need any.
 
 ### 📱 What the field worker does every day
 
@@ -252,7 +256,8 @@ geotag-tracking-system/
 ├── app.py              # Flask server: login, pages, tracker API, live + report API, photo API, SQLite
 ├── accounts.py         # Users, roles, password hashing, login limits
 ├── trust.py            # trust interval: eight checks + Dempster's rule
-├── research/           # simulation study, results.json and figures
+├── research/           # simulation study, results.json, figures and field_study.py (real phones)
+├── study/              # field-study kit: plan, consent form draft and log template
 ├── paper/              # IEEE-style paper (Word, PDF and the script that builds it)
 ├── tests/              # automated tests (python -m unittest)
 ├── tracking.py         # Trip maths: clean GPS, distance, stops, gaps, speeds  (no Flask - easy to test)
@@ -276,7 +281,9 @@ geotag-tracking-system/
 │   ├── report.html     # daily report
 │   └── photos.html     # photo geotags
 ├── static/
-│   ├── track.js        # GPS watch, offline queue, camera, wake lock
+│   ├── track.js        # GPS watch, offline queues, camera, wake lock
+│   ├── sw.js           # opens the tracker without internet
+│   ├── manifest.json, icon-*.png   # "Add to Home screen"
 │   ├── motion.js       # motion-sensor summary (shake and turn) for the trust interval
 │   ├── common.js       # map + helpers shared by live and report
 │   ├── live.js         # live map refresh every 10 s
@@ -315,6 +322,20 @@ Each point first goes into a **queue saved in `localStorage`** (the phone's stor
 and as soon as the phone is back online, up to 200 queued points are posted to `/api/location` and removed from
 the queue only after the server says OK. Each point carries its own `ts` (phone time), so a point recorded at
 10:15 but uploaded at 10:40 is stored as **10:15**. The server refuses times more than 5 minutes in the future or 7 days old.
+
+**Start day, visits and End day** use a second queue in **IndexedDB**, because photos are too big for `localStorage`. Each tap is saved
+first and sent second, with two extra fields:
+
+| Field | Why |
+|---|---|
+| `event_id` | A random id. If the answer gets lost and the phone sends the tap again, the server returns the first answer and records nothing twice. |
+| `age_ms` | How long ago the button was tapped. The server subtracts it from its own clock, so a phone with a wrong clock still gets the right time. |
+
+They are sent in order, and GPS points wait until their Start day has arrived. A tap that the server refuses stays on the phone and is
+shown with the reason and a **Try again** button. Older than 7 days is refused. In the report, late taps are marked *"sent 42 min later"*,
+because their time comes from the phone and not from the server.
+
+[static/sw.js](static/sw.js) (a service worker) keeps a copy of the tracker page, so it opens without internet. Logging out deletes the copy.
 
 ### 3. Cleaning bad GPS readings
 
@@ -388,8 +409,8 @@ shows a warning. In the demo, the Karve Nagar visit photo is 8.2 km off.
 |---|---|---|
 | `trips` | Start day … End day | `device`, `started_at`, `ended_at` (NULL = still running), start/end lat-lon, `distance_km`, `start_photo`, `end_photo` |
 | `locations` | GPS point | `device`, `trip_id`, `lat`, `lon`, `accuracy`, `speed`, `heading`, `battery`, `recorded_at` (phone), `received_at` (server) |
-| `points` | photo / visit / check-in | `source` (`start`, `end`, `visit`, `photo`, `checkin`), `label`, `lat`, `lon`, `filename`, `exif_gap_m` |
-
+| `points` | photo / visit / check-in | `source` (`start`, `end`, `visit`, `photo`, `checkin`), `label`, `lat`, `lon`, `filename`, `exif_gap_m`, `recorded_at` (tap), `received_at` (server) |
+| `sent_events` | tap already recorded (kept 14 days) | `id`, `at`, `response` |
 | `users` | person | `username`, `name`, `role`, `password_hash`, `device`, `traccar_key`, `active`, `session_version` |
 | `clients` | place to visit | `name`, `lat`, `lon`, `radius_m` |
 | `fuel_rates` | vehicle | `device`, `rate` |
@@ -409,10 +430,10 @@ An index on `locations(device, recorded_at)` keeps "today's points for this vehi
 
 | Who | Method | URL | Body / params |
 |---|---|---|---|
-| phone | POST | `/api/trip/start` | form: `lat, lon, accuracy, photo` |
+| phone | POST | `/api/trip/start` | form: `lat, lon, accuracy, photo, event_id, age_ms` |
 | phone | POST | `/api/location` | JSON: `{points: [{lat, lon, accuracy, speed, heading, altitude, battery, ts, shake, turn_a, turn_b}]}` (max 1000) |
-| phone | POST | `/api/visit` | form: `lat, lon, note, photo` |
-| phone | POST | `/api/trip/end` | form: `lat, lon, photo` |
+| phone | POST | `/api/visit` | form: `lat, lon, note, photo, event_id, age_ms` |
+| phone | POST | `/api/trip/end` | form: `lat, lon, photo, event_id, age_ms` |
 | phone | GET | `/api/trip/status` | open trip and today's km |
 | Traccar | GET/POST | `/osmand?key=&lat=&lon=&timestamp=&speed=&batt=` | OsmAnd protocol (speed in knots) |
 | manager | GET | `/api/dashboard` · `/api/monthly?month=YYYY-MM` · `/api/monthly.csv` | dashboard and monthly numbers |
@@ -510,4 +531,4 @@ Python · Flask · SQLite · Pillow (EXIF) · Leaflet.js + OpenStreetMap · Brow
 
 - Shrink photos on the phone before upload (e.g. 1600 px wide, about 300 KB) so the free 512 MB disk lasts for thousands of photos
 - Addresses instead of coordinates (reverse geocoding)
-- Test the trust interval on real phones with scripted honest and dishonest days
+- Run the field study: the kit is ready in [study/](study/README.md)

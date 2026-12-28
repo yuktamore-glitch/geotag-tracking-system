@@ -5,12 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1f6feb">
   <title>Tracker · Geotag Tracking</title>
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body class="tracker" data-user="{{ user.id }}" data-device="{{ user.device }}">
   <header class="tr-head">
     <b>📍 Field tracker</b>
-    <span><a href="{{ url_for('change_password') }}">Password</a> · <a href="{{ url_for('logout') }}">Log out</a></span>
+    <span><a href="{{ url_for('change_password') }}">Password</a> · <a id="logout" href="{{ url_for('logout') }}">Log out</a></span>
   </header>
 
   <section class="card">
@@ -42,7 +44,12 @@
       (setup steps are in the README).</p>
     <p class="hint">Motion sensor: <b id="motion">checking…</b>. It shows that the phone really moved. Only three small numbers per GPS point are sent.</p>
     <button id="motion-btn" hidden>Allow motion sensor</button>
-    <p class="hint">Waiting to upload: <b id="queue">0</b> points (sent automatically when back online)</p>
+    <p class="hint">Waiting to upload: <b id="waiting">0</b> photos and visits, <b id="queue">0</b> GPS points.
+      They are sent automatically when the internet is back. Last GPS point sent: <span id="sent-at">–</span></p>
+    <div id="failed" hidden>
+      <p class="hint err">Not accepted: <span id="failed-text"></span></p>
+      <button id="retry-btn">Try again</button>
+    </div>
   </section>
 
   <script src="{{ url_for('static', filename='motion.js') }}"></script>
